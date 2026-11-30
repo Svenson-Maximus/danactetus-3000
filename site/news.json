@@ -1,0 +1,19 @@
+{
+  "key": "2026-12-01",
+  "regions": {
+    "spain": {
+      "items": [
+        {"title": "Pedro Sánchez steps down as PSOE leader after election defeat", "date": "2026-11-30", "url": "https://www.rtve.es/noticias/20261130/sanchez-dimite-tras-su-derrota-psoe-estara-dirigido-por-gestora-hasta-elecciones-autonomicas-municipales-mayo/17337035.shtml"},
+        {"title": "Brussels approves Spain’s final EU recovery payment", "date": "2026-11-30", "url": "https://www.rtve.es/noticias/20261130/ue-aprueba-ultimo-pago-fondos-europeos-espana/17338101.shtml"},
+        {"title": "More than 200 people arrive on El Hierro in three boats", "date": "2026-11-30", "url": "https://www.rtve.es/noticias/20261130/llega-hierro-cayuco-80-personas-noviembre-record/17337910.shtml"}
+      ]
+    },
+    "world": {
+      "items": [
+        {"title": "Appeals court upholds Sarkozy’s five-year sentence", "date": "2026-11-30", "url": "https://www.rtve.es/noticias/20261130/nicolas-sarkozy-condenado-firme-por-conspiracion-trama-financiacion-libia-su-campana-electoral/17337427.shtml"},
+        {"title": "The International Criminal Court elects its first Spanish judge", "date": "2026-11-30", "url": "https://www.rtve.es/noticias/20261130/ana-peyro-llopis-primera-jueza-espanola-cpi/17338074.shtml"},
+        {"title": "Meloni and Merz call for caution over the spread of the war in Ukraine", "date": "2026-11-30", "url": "https://www.rtve.es/noticias/20261130/meloni-merz-prudencia-evitar-guerra-ucrania-extienda/17337994.shtml"}
+      ]
+    }
+  }
+}

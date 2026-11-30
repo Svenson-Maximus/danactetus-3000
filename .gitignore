@@ -1,0 +1,5 @@
+/dist/
+/.edition-cache/
+/tmp/
+/scripts/__pycache__/
+/output/pdf/

@@ -1,0 +1,401 @@
+import { editionZone, feedSources, formatDay, makeEdition, rushURL, shiftDay, todayKey, validDay } from "./edition.js";
+import { drawVine, mandalaPainter } from "./art.js";
+import { browserPrint, makeLatex } from "./print.js";
+
+const $ = selector => document.querySelector(selector);
+const params = new URLSearchParams(location.search);
+const today = todayKey();
+const requested = params.get("date");
+const historical = validDay(requested) && requested >= "2000-01-02" && requested < today;
+const edition = makeEdition(historical ? requested : today);
+let news = null;
+let region = "spain";
+
+function element(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+const link = (href, label, cls = "") => element("a", { href, class: cls, target: "_blank", rel: "noopener noreferrer" }, label);
+const button = (text, cls = "button") => element("button", { type: "button", class: cls }, text);
+const status = () => element("p", { class: "status", role: "status" });
+
+function readProgress(name, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem("danacletus:" + edition.key + ":" + name)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveProgress(name, value) {
+  try {
+    localStorage.setItem("danacletus:" + edition.key + ":" + name, JSON.stringify(value));
+  } catch {
+    // Games remain playable with in-memory progress when storage is disabled.
+  }
+}
+
+function renderNews() {
+  const content = $("#news-list");
+  const updated = $("#news-updated");
+  const section = news?.regions?.[region];
+  const items = section?.items;
+  $("#news-source").href = feedSources[region];
+  updated.textContent = "";
+  if (!items?.length) {
+    content.replaceChildren(element("p", { class: "quiet" },
+      "Headlines for this edition are unavailable. ", link(feedSources[region], "Read RTVE")));
+    return;
+  }
+  const stories = items.map(story => element("li", { class: "story" },
+    link(story.url, story.title),
+    element("time", { datetime: story.date }, formatDay(story.date)),
+  ));
+  content.replaceChildren(element("ul", { class: "news-items" }, ...stories));
+  if (section.fetchedAt) {
+    const refreshed = new Intl.DateTimeFormat("en-GB", { timeZone: editionZone, dateStyle: "medium", timeStyle: "short" })
+      .format(new Date(section.fetchedAt));
+    updated.textContent = "Updated " + refreshed + " Madrid time";
+  } else {
+    updated.textContent = "Bulletin · " + formatDay(section.key ?? news.key);
+  }
+}
+
+async function loadJson(path) {
+  try {
+    const result = await fetch(path);
+    if (result.ok) return await result.json();
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function loadNews() {
+  const current = await loadJson(historical ? "news/" + edition.key + ".json" : "news.json");
+  if (historical && current?.key !== edition.key) {
+    const fallback = await loadJson("news.json");
+    news = fallback?.key === edition.key ? fallback : null;
+  } else {
+    news = current;
+  }
+  renderNews();
+}
+
+function wireQuiz() {
+  const area = $("#quiz-play");
+  let answers = readProgress("quiz", []);
+  let index = answers.length;
+
+  function render(focus = false) {
+    if (index >= edition.quiz.length) {
+      const score = answers.filter((answer, i) => answer === edition.quiz[i].answer).length;
+      const retry = button("Play again");
+      retry.onclick = () => {
+        answers = [];
+        index = 0;
+        saveProgress("quiz", answers);
+        render(true);
+      };
+      const result = element("p", { class: "quiz-question", tabindex: "-1" }, "You got " + score + " out of 5.");
+      area.replaceChildren(result, element("div", { class: "controls" }, retry));
+      if (focus) result.focus();
+      return;
+    }
+
+    const item = edition.quiz[index];
+    const progress = element("div", { class: "quiz-progress" },
+      ...edition.quiz.map((_, i) => element("span", { class: i <= index ? "active" : "", "aria-hidden": "true" })),
+      element("span", { class: "quiz-count" }, "Question " + (index + 1) + " of " + edition.quiz.length),
+    );
+    const question = element("p", { class: "quiz-question", tabindex: "-1" }, item.question);
+    const result = status();
+    const next = button(index === edition.quiz.length - 1 ? "See score" : "Next question", "button button-green");
+    next.hidden = true;
+    next.onclick = () => {
+      index++;
+      render(true);
+    };
+    const choices = item.choices.map((answer, i) => element("button", { type: "button", class: "choice" },
+      element("span", { "aria-hidden": "true" }, String.fromCharCode(65 + i)), answer,
+    ));
+    choices.forEach((choice, i) => {
+      choice.onclick = () => {
+        const answer = item.choices[i];
+        answers[index] = answer;
+        saveProgress("quiz", answers);
+        choices.forEach((candidate, j) => {
+          candidate.disabled = true;
+          if (item.choices[j] === item.answer) candidate.classList.add("correct");
+        });
+        if (answer !== item.answer) choice.classList.add("incorrect");
+        result.textContent = answer === item.answer ? "Correct!" : "Answer: " + item.answer;
+        next.hidden = false;
+        next.focus();
+      };
+    });
+    area.replaceChildren(progress, question, element("div", { class: "quiz-choices" }, ...choices),
+      element("div", { class: "quiz-actions" }, result, next));
+    if (focus) question.focus();
+  }
+
+  render();
+}
+
+function wireSudoku() {
+  const { puzzle, solution, difficulty } = edition.sudoku;
+  const entries = readProgress("sudoku", {});
+  const sudokuStatus = $("#sudoku-status");
+  $("#difficulty").textContent = difficulty;
+  const inputs = puzzle.map((clue, i) => {
+    const input = element("input", {
+      type: "text", inputmode: "numeric", maxlength: "1", autocomplete: "off",
+      "aria-label": "Row " + (Math.floor(i / 9) + 1) + ", column " + (i % 9 + 1),
+    });
+    input.value = clue || entries[i] || "";
+    input.readOnly = Boolean(clue);
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/[^1-9]/g, "").slice(0, 1);
+      if (input.value) entries[i] = input.value;
+      else delete entries[i];
+      input.removeAttribute("data-error");
+      sudokuStatus.textContent = "";
+      saveProgress("sudoku", entries);
+    });
+    input.addEventListener("keydown", event => {
+      const offset = { ArrowRight: i % 9 < 8 ? 1 : 0, ArrowLeft: i % 9 > 0 ? -1 : 0, ArrowDown: 9, ArrowUp: -9 }[event.key];
+      if (!offset || !inputs[i + offset]) return;
+      event.preventDefault();
+      inputs[i + offset].focus();
+    });
+    input.addEventListener("focus", () => input.select());
+    return input;
+  });
+  $("#sudoku-grid").replaceChildren(...inputs);
+  $("#sudoku-check").onclick = () => {
+    let incorrect = 0;
+    let empty = 0;
+    inputs.forEach((cell, i) => {
+      const wrong = cell.value && Number(cell.value) !== solution[i];
+      if (wrong) incorrect++;
+      if (!cell.value) empty++;
+      cell.toggleAttribute("data-error", Boolean(wrong));
+    });
+    if (incorrect) sudokuStatus.textContent = incorrect + (incorrect === 1 ? " entry needs" : " entries need") + " another look.";
+    else if (empty) sudokuStatus.textContent = empty + " blank squares left. Your entries are correct so far.";
+    else sudokuStatus.textContent = "Solved!";
+  };
+  $("#sudoku-reset").onclick = () => {
+    inputs.forEach((cell, i) => {
+      if (!cell.readOnly) cell.value = "";
+      cell.removeAttribute("data-error");
+      delete entries[i];
+    });
+    sudokuStatus.textContent = "Your entries have been cleared.";
+    saveProgress("sudoku", entries);
+  };
+}
+
+function wireMandala() {
+  const canvas = $("#mandala");
+  const tools = [
+    ["Fern", "#aac187"], ["Pink", "#e7a3b8"], ["Gold", "#ecd07c"], ["Lavender", "#c9b8e3"],
+    ["Sky", "#a9c8d8"], ["Peach", "#efb997"], ["Erase colour", "#fffefa"],
+  ];
+  let selected = 0;
+  let colours = readProgress("mandala", {});
+  const painter = mandalaPainter(canvas, edition.mandala, "#465043");
+  const swatches = tools.map(([name, colour], i) => {
+    const swatch = element("button", {
+      type: "button", class: "swatch", "aria-pressed": String(i === 0),
+      "aria-label": name, title: name,
+    });
+    swatch.style.backgroundColor = colour;
+    swatch.onclick = () => {
+      swatches[selected].setAttribute("aria-pressed", "false");
+      selected = i;
+      swatch.setAttribute("aria-pressed", "true");
+    };
+    return swatch;
+  });
+  $("#palette").replaceChildren(...swatches);
+  canvas.onclick = event => {
+    const shape = painter.shapeAt(event.clientX, event.clientY);
+    if (shape === -1) return;
+    colours[shape] = tools[selected][1];
+    painter.paint(colours);
+    saveProgress("mandala", colours);
+  };
+  $("#mandala-reset").onclick = () => {
+    colours = {};
+    painter.paint();
+    saveProgress("mandala", colours);
+  };
+  painter.paint(colours);
+}
+
+function wireWords() {
+  const solved = readProgress("words", {});
+  const forms = edition.words.map(({ answer, clue, scrambled }, i) => {
+    const id = "word-" + i;
+    const field = element("input", {
+      type: "text", name: id, id, autocomplete: "off", placeholder: "Your answer",
+      autocapitalize: "characters", spellcheck: "false",
+    });
+    field.value = solved[i] || "";
+    const check = element("button", { type: "submit", class: "button" }, "Check");
+    const feedback = status();
+    if (solved[i]) feedback.textContent = "Solved!";
+    const label = element("label", { for: id }, element("strong", { class: "letters" }, scrambled),
+      element("span", { class: "word-clue" }, clue));
+    const form = element("form", { class: "word-form" }, label, field, check, feedback);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (field.value.trim().toUpperCase() === answer) {
+        feedback.textContent = "Solved!";
+        solved[i] = answer;
+        field.value = answer;
+        saveProgress("words", solved);
+      } else {
+        feedback.textContent = "Try another arrangement.";
+      }
+    };
+    return form;
+  });
+  $("#words").replaceChildren(...forms);
+}
+
+function wireTimer() {
+  const seconds = 15 * 60;
+  let left = seconds;
+  let deadline = 0;
+  let interval;
+  const action = $("#timer-action");
+  const output = $("#timer-time");
+  const timerStatus = $("#timer-status");
+  const render = () => {
+    output.value = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    action.textContent = deadline ? "Pause timer" : (left > 0 && left < seconds ? "Resume timer" : "Start timer");
+  };
+  function tick() {
+    left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    if (!left) {
+      clearInterval(interval);
+      deadline = 0;
+      timerStatus.textContent = "Movement break complete.";
+    }
+    render();
+  }
+  action.onclick = () => {
+    if (deadline) {
+      tick();
+      deadline = 0;
+      clearInterval(interval);
+    } else {
+      if (!left) left = seconds;
+      timerStatus.textContent = "";
+      deadline = Date.now() + left * 1000;
+      interval = setInterval(tick, 200);
+    }
+    render();
+  };
+  $("#timer-reset").onclick = () => {
+    clearInterval(interval);
+    deadline = 0;
+    left = seconds;
+    timerStatus.textContent = "";
+    render();
+  };
+}
+
+function renderCuriosities() {
+  const [logicTitle, question, solution] = edition.logic;
+  const cards = [
+    ["Science discovery", edition.science],
+    ["Philosophy question", { title: "Something to think about", text: edition.philosophy }],
+    ["From history", edition.history],
+    ["Logic puzzle", { title: logicTitle, text: question }],
+    ["Good news revisited", edition.goodNews],
+  ];
+  $("#curiosity-grid").replaceChildren(...cards.map(([category, story]) => {
+    const card = element("article", { class: "card" }, element("p", { class: "kicker" }, category),
+      element("h3", {}, story.title), element("p", {}, story.text));
+    if (story.url) card.append(link(story.url, story.source, "source"));
+    if (category === "Logic puzzle") card.append(element("details", {}, element("summary", {}, "Show answer"), element("p", {}, solution)));
+    return card;
+  }));
+}
+
+function downloadLatex() {
+  const url = URL.createObjectURL(new Blob([makeLatex(edition, news)], { type: "application/x-tex;charset=utf-8" }));
+  const a = element("a", { href: url, download: "DanaCletus-" + edition.key + ".tex" });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function renderPrint() {
+  browserPrint($("#paper-copy"), edition, news, element);
+}
+
+const date = $("#edition-date");
+date.dateTime = edition.key;
+date.textContent = edition.label;
+$("#previous").href = "?date=" + shiftDay(edition.key, -1);
+if (edition.key === "2000-01-02") $("#previous").hidden = true;
+if (!historical) $("#today").setAttribute("aria-current", "date");
+document.querySelectorAll(".vine").forEach(drawVine);
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = () => {
+    region = tab.dataset.region;
+    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", String(t === tab)));
+    renderNews();
+  };
+});
+
+const rushLink = $("#rush-source");
+rushLink.href = rushURL(edition.rush);
+$("#rush-moves").textContent = edition.rush.split("/")[1] + "+ moves";
+$("#rush-play").onclick = () => {
+  const frame = element("iframe", {
+    title: "Michael Fogleman’s daily Rush Hour puzzle", src: rushLink.href, referrerpolicy: "no-referrer",
+  });
+  $("#rush-window").replaceChildren(frame);
+  frame.focus();
+};
+
+const [activity, ...steps] = edition.activity;
+$("#move-title").textContent = activity;
+$("#move-steps").replaceChildren(...steps.map(step => element("li", {}, step)));
+wireQuiz();
+wireSudoku();
+wireMandala();
+wireWords();
+wireTimer();
+renderCuriosities();
+renderPrint();
+loadNews().then(renderPrint);
+loadJson("print/index.json").then(available => {
+  if (!available?.includes(edition.key)) return;
+  const pdf = $("#pdf-link");
+  pdf.href = "print/" + edition.key + ".pdf";
+  pdf.hidden = false;
+});
+$("#print-now").onclick = () => {
+  $(".print-menu").open = false;
+  window.print();
+};
+$("#tex-link").onclick = downloadLatex;
+
+if (!historical) {
+  const refreshDate = () => {
+    if (todayKey() !== today) location.reload();
+  };
+  setInterval(refreshDate, 45000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshDate();
+  });
+}

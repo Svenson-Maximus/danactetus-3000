@@ -1,0 +1,61 @@
+name: Publish Daily Brain Edition
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "21 0,12 * * *"
+      timezone: Europe/Madrid
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-brain-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: actions/cache@v5
+        with:
+          path: .edition-cache
+          key: edition-archive-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: edition-archive-v1-
+      - name: Check edition and fetcher
+        run: |
+          npm test
+          python -m unittest discover -s scripts -p 'test_*.py'
+      - name: Install LuaLaTeX
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends texlive-luatex texlive-latex-extra texlive-pictures lmodern poppler-utils
+      - name: Refresh headlines and compile the print edition
+        run: |
+          npm run edition
+          pdf="dist/print/$(TZ=Europe/Madrid date +%F).pdf"
+          test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 3
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

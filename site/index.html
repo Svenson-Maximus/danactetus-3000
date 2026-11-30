@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f0e2">
+  <meta name="description" content="An ad-free daily notebook of news, puzzles and little discoveries.">
+  <title>The DanaCletus-3000 · Daily Brain Edition</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the edition</a>
+  <div class="site">
+    <header class="topbar">
+      <a class="brand" href="./"><span class="flower" aria-hidden="true">✿</span> DanaCletus-3000</a>
+      <nav class="site-nav" aria-label="Sections">
+        <a href="#news">News</a>
+        <a href="#puzzles">Puzzles</a>
+        <a href="#move">Movement</a>
+        <a href="#curiosities">Curiosities</a>
+      </nav>
+      <details class="print-menu">
+        <summary class="button"><span aria-hidden="true">⎙</span> Print edition</summary>
+        <div class="print-options">
+          <button type="button" id="print-now">Print in browser</button>
+          <a id="pdf-link" hidden download>Download PDF</a>
+          <button type="button" id="tex-link">Download LaTeX source</button>
+        </div>
+      </details>
+    </header>
+
+    <main id="main">
+      <header class="masthead">
+        <canvas class="vine vine-left" width="270" height="340" aria-hidden="true"></canvas>
+        <canvas class="vine vine-right" width="270" height="340" aria-hidden="true"></canvas>
+        <p class="mast-kicker">The daily notebook</p>
+        <h1>The DanaCletus<span>-3000</span></h1>
+        <p class="mast-sub">Daily Brain Edition <span>✦</span> <em>Creepy-friendly</em></p>
+        <div class="mast-rule" aria-hidden="true"></div>
+      </header>
+
+      <div class="date-strip">
+        <a id="previous" class="date-link" href="./" aria-label="Previous edition"><span aria-hidden="true">‹</span> <span>Previous</span></a>
+        <time id="edition-date"></time>
+        <a id="today" class="date-link" href="./"><span>Today</span> <span aria-hidden="true">›</span></a>
+      </div>
+
+      <div class="lead-grid">
+        <section class="card news-card" id="news" aria-labelledby="news-title">
+          <div class="section-top">
+            <div class="section-heading">
+              <span class="seal seal-green" aria-hidden="true">◎</span>
+              <div><p class="kicker">The bulletin</p><h2 id="news-title">News desk</h2></div>
+            </div>
+            <span class="note-label"><span aria-hidden="true">✦</span> Ad-free headlines</span>
+          </div>
+          <div class="news-tabs" role="group" aria-label="News region">
+            <button type="button" class="tab" data-region="spain" aria-pressed="true">Spain</button>
+            <button type="button" class="tab" data-region="world" aria-pressed="false">World</button>
+          </div>
+          <div id="news-list" aria-live="polite">
+            <p class="quiet">Fetching headlines…</p>
+          </div>
+          <div class="news-footer">
+            <a id="news-source" href="https://www.rtve.es/noticias/" target="_blank" rel="noopener noreferrer">RTVE Noticias</a>
+            <span id="news-updated"></span>
+          </div>
+        </section>
+
+        <section class="card quiz-card" id="quiz" aria-labelledby="quiz-title">
+          <div class="section-top">
+            <div class="section-heading">
+              <span class="seal seal-pink" aria-hidden="true">✶</span>
+              <div><p class="kicker">General knowledge</p><h2 id="quiz-title">The daily quiz</h2></div>
+            </div>
+          </div>
+          <div id="quiz-play"></div>
+        </section>
+      </div>
+
+      <section id="puzzles" class="group" aria-labelledby="puzzles-title">
+        <header class="group-heading"><span aria-hidden="true">❦</span><h2 id="puzzles-title">The puzzle patch</h2><span aria-hidden="true">❦</span></header>
+        <div class="puzzle-grid">
+          <section class="card sudoku-card" aria-labelledby="sudoku-title">
+            <div class="section-top">
+              <div class="section-heading">
+                <span class="seal seal-green" aria-hidden="true">▦</span>
+                <div><p class="kicker">Number puzzle</p><h3 id="sudoku-title">Sudoku</h3></div>
+              </div>
+              <span id="difficulty" class="note-label"></span>
+            </div>
+            <p class="card-intro">Fill in 1–9 once per row, column and box.</p>
+            <div id="sudoku-grid" class="sudoku" role="group" aria-label="Sudoku grid"></div>
+            <div class="controls">
+              <button class="button button-green" id="sudoku-check" type="button">Check grid</button>
+              <button class="button" id="sudoku-reset" type="button">Clear entries</button>
+            </div>
+            <p class="status" id="sudoku-status" role="status"></p>
+          </section>
+
+          <section class="card mandala-card" aria-labelledby="mandala-title">
+            <div class="section-top">
+              <div class="section-heading">
+                <span class="seal seal-pink" aria-hidden="true">❀</span>
+                <div><p class="kicker">Colouring break</p><h3 id="mandala-title">Mandala</h3></div>
+              </div>
+            </div>
+            <p class="card-intro" id="mandala-help">Pick a colour and tap any shape to fill it.</p>
+            <canvas id="mandala" width="600" height="600" aria-describedby="mandala-help" aria-label="Daily mandala">The mandala is also available in the print edition.</canvas>
+            <div class="controls mandala-controls">
+              <div class="palette" id="palette" role="group" aria-label="Mandala colours"></div>
+              <button class="button" id="mandala-reset" type="button">Clear colours</button>
+            </div>
+          </section>
+
+          <section class="card word-card" aria-labelledby="word-title">
+            <div class="section-top">
+              <div class="section-heading"><span class="seal seal-pink" aria-hidden="true">Aa</span>
+                <div><p class="kicker">Word puzzle</p><h3 id="word-title">Tangled words</h3></div>
+              </div>
+            </div>
+            <p class="card-intro">Rearrange each set of letters. The clue points you towards the answer.</p>
+            <div id="words"></div>
+          </section>
+
+          <section class="card rush-card" aria-labelledby="rush-title">
+            <div class="section-top">
+              <div class="section-heading"><span class="seal seal-green" aria-hidden="true">▤</span>
+                <div><p class="kicker">Sliding puzzle</p><h3 id="rush-title">Rush Hour</h3></div>
+              </div>
+              <span id="rush-moves" class="note-label"></span>
+            </div>
+            <p class="card-intro">Slide the vehicles to get the red car out to the right.</p>
+            <div class="rush-window" id="rush-window">
+              <button class="button button-green" id="rush-play" type="button">Load today’s puzzle</button>
+            </div>
+            <p class="rush-credit">Original player by <a id="rush-source" target="_blank" rel="noopener noreferrer">Michael Fogleman</a></p>
+          </section>
+        </div>
+      </section>
+
+      <section class="card move-card group" id="move" aria-labelledby="move-title">
+        <div class="section-top">
+          <div class="section-heading"><span class="seal seal-green" aria-hidden="true">✧</span>
+            <div><p class="kicker">Daily movement</p><h2 id="move-title"></h2></div>
+          </div>
+          <span class="note-label">15 minutes · easy</span>
+        </div>
+        <ol id="move-steps"></ol>
+        <p class="quiet">Keep it easy enough to talk comfortably and take breaks as needed.</p>
+        <div class="controls timer">
+          <button type="button" class="button button-green" id="timer-action">Start timer</button>
+          <output id="timer-time" aria-label="Time remaining">15:00</output>
+          <button type="button" class="button" id="timer-reset">Reset</button>
+          <span id="timer-status" role="status"></span>
+        </div>
+        <a class="source" href="https://www.nhs.uk/live-well/exercise/flexibility-exercises/" target="_blank" rel="noopener noreferrer">NHS gentle exercise guide</a>
+      </section>
+
+      <section id="curiosities" class="group" aria-labelledby="curiosities-title">
+        <header class="group-heading"><span aria-hidden="true">❦</span><h2 id="curiosities-title">Cabinet of curiosities</h2><span aria-hidden="true">❦</span></header>
+        <div id="curiosity-grid" class="curiosity-grid"></div>
+      </section>
+    </main>
+    <footer class="footer"><span class="flower" aria-hidden="true">✿</span><p>The DanaCletus-3000 <span>·</span> Daily Brain Edition</p><a href="#main">Back to top</a></footer>
+    <noscript><p class="quiet">This edition needs JavaScript to load its daily content.</p></noscript>
+  </div>
+  <article id="paper-copy" aria-label="Printable edition"></article>
+</body>
+</html>

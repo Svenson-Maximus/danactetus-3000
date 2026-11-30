@@ -1,0 +1,193 @@
+import { mandalaPainter } from "./art.js";
+import { activitySource, feedSources, rushURL } from "./edition.js";
+
+const regions = [["spain", "Spain"], ["world", "World"]];
+const headlineItems = (news, region) => news?.regions?.[region]?.items ?? [];
+const extras = edition => [
+  ["Science discovery", edition.science],
+  ["Philosophy question", { title: "", text: edition.philosophy }],
+  ["From history", edition.history],
+  ["Good news revisited", edition.goodNews],
+];
+
+export function browserPrint(container, edition, news, el) {
+  const [activity, ...steps] = edition.activity;
+  const text = value => el("p", {}, value);
+  const heading = value => el("h2", {}, value);
+  const link = (url, label) => el("a", { href: url }, label);
+  const list = (tag, values) => el(tag, {}, ...values.map(value => el("li", {}, value)));
+  const page = (...items) => el("section", { class: "paper-page" }, ...items);
+  const row = (...items) => el("div", { class: "paper-row" }, ...items);
+  const sudoku = (grid, label) => el("table", { class: "paper-sudoku", "aria-label": label },
+    el("tbody", {}, ...Array.from({ length: 9 }, (_, i) =>
+      el("tr", {}, ...grid.slice(i * 9, i * 9 + 9).map(digit => el("td", {}, String(digit || "")))))),
+  );
+  const canvas = el("canvas", { class: "paper-mandala", width: "900", height: "900", "aria-label": "Mandala outline" });
+  mandalaPainter(canvas, edition.mandala, "#191919").paint();
+
+  container.replaceChildren(
+    page(
+      el("h1", {}, "The DanaCletus-3000"),
+      text("Daily Brain Edition · " + edition.label),
+      heading("News desk"),
+      ...regions.map(([region, name]) => {
+        const stories = headlineItems(news, region);
+        return el("div", {}, el("h3", {}, name + " · RTVE"),
+          stories.length ? list("ul", stories.map(story => link(story.url, story.title + " (" + story.date + ")")))
+            : el("p", {}, link(feedSources[region], "Read RTVE’s " + name + " headlines")));
+      }),
+      heading("The daily quiz"),
+      el("ol", {}, ...edition.quiz.map(item => el("li", {},
+        text(item.question), text(item.choices.map((choice, i) => String.fromCharCode(65 + i) + ". " + choice).join("   ·   "))))),
+      heading("Daily movement · 15 minutes"),
+      el("h3", {}, activity), list("ol", steps),
+      text("Keep it easy enough to talk comfortably. Take breaks as needed."),
+    ),
+    page(
+      heading("The puzzle patch"),
+      row(el("div", {}, el("h3", {}, "Sudoku · " + edition.sudoku.difficulty), sudoku(edition.sudoku.puzzle, "Daily Sudoku")),
+        el("div", {}, el("h3", {}, "Mandala"), canvas)),
+      heading("Tangled words"),
+      list("ol", edition.words.map(({ scrambled, clue }) => scrambled + " · " + clue + "  __________________")),
+      heading("Logic puzzle · " + edition.logic[0]), text(edition.logic[1]),
+      heading("Rush Hour"), el("p", {}, link(rushURL(edition.rush), "Play the daily board on Michael Fogleman’s site.")),
+    ),
+    page(
+      heading("Cabinet of curiosities"),
+      ...extras(edition).map(([category, story]) => el("div", {},
+        el("h3", {}, category), el("p", {}, (story.title ? story.title + ". " : "") + story.text),
+        story.url ? el("p", {}, link(story.url, story.source)) : "",
+      )),
+      heading("Answer key"),
+      row(el("div", {},
+        el("h3", {}, "Quiz"), list("ol", edition.quiz.map(item => item.answer)),
+        el("h3", {}, "Tangled words"), list("ol", edition.words.map(item => item.answer)),
+        el("h3", {}, "Logic puzzle"), text(edition.logic[2])),
+      el("div", {}, el("h3", {}, "Sudoku"), sudoku(edition.sudoku.solution, "Sudoku solution"))),
+    ),
+  );
+}
+
+const escaped = {
+  "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", "#": "\\#", "$": "\\$",
+  "%": "\\%", "&": "\\&", "_": "\\_", "^": "\\textasciicircum{}", "~": "\\textasciitilde{}",
+  "‘": "`", "’": "'", "“": "``", "”": "''", "–": "--", "—": "---",
+  "−": "\\ensuremath{-}", "÷": "\\ensuremath{\\div}", "·": "\\textperiodcentered{}",
+};
+const tex = text => String(text).replace(/[\\{}#$%&_^~‘’“”–—−÷·]/g, match => escaped[match]);
+const texURL = url => encodeURI(url).replace(/[{}%#&_]/g, character => "\\" + character);
+const href = (url, title) => "\\href{" + texURL(url) + "}{" + tex(title) + "}";
+const section = title => "\\section*{" + tex(title) + "}";
+const subsection = title => "\\subsection*{" + tex(title) + "}";
+const put = lines => lines.flat(Infinity).filter(Boolean).join("\n");
+const latexList = (name, items) => [
+  "\\begin{" + name + "}",
+  ...items.map(item => "\\item " + item),
+  "\\end{" + name + "}",
+];
+const point = (x, y) => "(" + x.toFixed(2) + "," + y.toFixed(2) + ")";
+
+function latexMandala(shapes) {
+  return [
+    "\\begin{tikzpicture}[x=0.25mm,y=-0.25mm,line width=0.24mm,draw=black!83]",
+    ...shapes.map(shape => {
+      if (shape.circle) {
+        const [x, y, radius] = shape.circle;
+        return "\\draw " + point(x, y) + " circle[radius=" + (radius * .25).toFixed(2) + "mm];";
+      }
+      const path = shape.path.map(([command, ...coords]) => {
+        if (command === "M") return point(...coords);
+        if (command === "Z") return "-- cycle";
+        const [x1, y1, x2, y2, x, y] = coords;
+        return ".. controls " + point(x1, y1) + " and " + point(x2, y2) + " .. " + point(x, y);
+      });
+      return "\\draw " + path.join(" ") + ";";
+    }),
+    "\\end{tikzpicture}",
+  ];
+}
+
+function latexSudoku(grid, dimension) {
+  return [
+    "\\begin{tikzpicture}[x=" + dimension + "mm,y=-" + dimension + "mm,baseline=(current bounding box.north)]",
+    "\\draw[step=" + dimension + "mm,gray!70,line width=0.18mm] (0,0) grid (9,9);",
+    "\\foreach \\x in {0,3,6,9} {\\draw[line width=0.4mm] (\\x,0)--(\\x,9);\\draw[line width=0.4mm] (0,\\x)--(9,\\x);}",
+    ...grid.map((digit, i) => digit ? "\\node at " + point(i % 9 + .5, Math.floor(i / 9) + .5) + " {" + digit + "};" : ""),
+    "\\end{tikzpicture}",
+  ];
+}
+
+const columns = (left, right) => [
+  "\\noindent\\begin{minipage}[t]{.47\\linewidth}\\vspace{0pt}", left,
+  "\\end{minipage}\\hfill\\begin{minipage}[t]{.47\\linewidth}\\vspace{0pt}", right,
+  "\\end{minipage}\\par",
+];
+
+export function makeLatex(edition, news) {
+  const [activity, ...steps] = edition.activity;
+  return put([
+    "% Compile with LuaLaTeX. Requires the LaTeX geometry, enumitem, xcolor, hyperref and TikZ packages.",
+    "\\documentclass[10pt,a4paper]{article}",
+    "\\usepackage[margin=16mm]{geometry}",
+    "\\usepackage{enumitem,tikz,xcolor}",
+    "\\usepackage[hidelinks]{hyperref}",
+    "\\definecolor{inkgreen}{HTML}{2D553B}",
+    "\\setlist{nosep,leftmargin=*}",
+    "\\setlength{\\parindent}{0pt}",
+    "\\setlength{\\parskip}{3pt}",
+    "\\raggedbottom",
+    "\\emergencystretch=2em",
+    "\\hypersetup{pdftitle={The DanaCletus-3000 | " + tex(edition.label) + "}}",
+    "\\begin{document}",
+    "{\\color{inkgreen}\\Huge\\bfseries The DanaCletus-3000\\par}",
+    "{\\large Daily Brain Edition \\textperiodcentered{} " + tex(edition.label) + "\\par}",
+    "\\smallskip\\hrule",
+    section("News desk"),
+    regions.map(([region, name]) => {
+      const stories = headlineItems(news, region);
+      return [subsection(name + " · RTVE"), stories.length
+        ? latexList("itemize", stories.map(item => href(item.url, item.title) + " {\\small(" + item.date + ")}"))
+        : href(feedSources[region], "Read RTVE's " + name + " headlines")];
+    }),
+    section("The daily quiz"),
+    latexList("enumerate", edition.quiz.map(item => tex(item.question) + "\\par {\\small "
+      + item.choices.map((value, i) => String.fromCharCode(65 + i) + ". " + tex(value)).join("\\enspace ")
+      + "}\\smallskip")),
+    section("Daily movement · 15 minutes"),
+    "{\\bfseries " + tex(activity) + "}\\par",
+    latexList("enumerate", steps.map(tex)),
+    tex("Keep it easy enough to talk comfortably. Take breaks as needed.") + "\\par",
+    href(activitySource, "NHS gentle exercise guide"),
+    "\\newpage",
+    section("The puzzle patch"),
+    columns(
+      [subsection("Sudoku · " + edition.sudoku.difficulty), latexSudoku(edition.sudoku.puzzle, 7.5)],
+      [subsection("Mandala"), latexMandala(edition.mandala)],
+    ),
+    section("Tangled words"),
+    latexList("enumerate", edition.words.map(({ scrambled, clue }) => "\\textbf{" + tex(scrambled) + "} \\textperiodcentered{} " + tex(clue) + " \\hrulefill")),
+    section("Logic puzzle · " + edition.logic[0]),
+    tex(edition.logic[1]),
+    "\\vspace{8mm}\\par\\hrule",
+    section("Rush Hour"),
+    href(rushURL(edition.rush), "Play the daily board on Michael Fogleman's site."),
+    "\\newpage",
+    section("Cabinet of curiosities"),
+    extras(edition).map(([label, story]) => [
+      subsection(label),
+      (story.title ? "\\textbf{" + tex(story.title) + ".} " : "") + tex(story.text),
+      story.url ? "\\par " + href(story.url, story.source) : "",
+    ]),
+    section("Answer key"),
+    columns(
+      [
+        subsection("Quiz"), latexList("enumerate", edition.quiz.map(item => tex(item.answer))),
+        subsection("Tangled words"), latexList("enumerate", edition.words.map(item => tex(item.answer))),
+        subsection("Logic puzzle"), tex(edition.logic[2]),
+      ],
+      [subsection("Sudoku"), latexSudoku(edition.sudoku.solution, 5)],
+    ),
+    "\\end{document}",
+    "",
+  ]) + "\n";
+}
