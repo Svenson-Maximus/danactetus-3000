@@ -85,7 +85,7 @@ def clean_url(value, hostname):
 
 
 def download(url):
-    request = Request(url, headers={"User-Agent": "Danactetus news reader (https://github.com/Svenson-Maximus/danacletus-3000)"})
+    request = Request(url, headers={"User-Agent": "Danactetus news reader (https://github.com/Svenson-Maximus/danactetus-3000)"})
     with urlopen(request, timeout=9) as response:
         contents = response.read(4 * 1024 * 1024)
         return contents, response.headers.get_content_charset() or "utf-8", response.geturl()

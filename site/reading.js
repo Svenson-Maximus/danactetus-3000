@@ -47,7 +47,7 @@ export function shelfArticle(number) {
 export async function featuredArticle(date) {
   const url = "https://en.wikipedia.org/api/rest_v1/feed/featured/" + date.replaceAll("-", "/");
   const response = await fetch(url, {
-    headers: { "Api-User-Agent": "Danactetus/1.1 (https://github.com/Svenson-Maximus/danacletus-3000)" },
+    headers: { "Api-User-Agent": "Danactetus/1.1 (https://github.com/Svenson-Maximus/danactetus-3000)" },
     signal: AbortSignal.timeout(7000),
   });
   if (!response.ok) return null;
