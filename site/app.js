@@ -1,6 +1,6 @@
 import { editionZone, formatDay, makeEdition, rushURL, shiftDay, todayKey, validDay } from "./edition.js";
 import { drawVine, mandalaPainter } from "./art.js";
-import { featuredArticle, wikipediaLicense } from "./reading.js";
+import { featuredArticle, wikipediaIntro, wikipediaLicense } from "./reading.js";
 import { wireCrossword, wireWordTrail } from "./games-ui.js";
 
 const $ = selector => document.querySelector(selector);
@@ -46,7 +46,7 @@ function renderNews() {
   const updated = $("#news-updated");
   const count = $("#news-count");
   const section = news?.regions?.[region];
-  const items = (section?.items ?? []).filter(story => story.summary && story.source);
+  const items = (section?.items ?? []).filter(story => story.body?.length && story.license && story.source);
   content.setAttribute("aria-label", region === "spain" ? "Spain news" : "World news");
   content.scrollTop = 0;
   updated.textContent = "";
@@ -60,7 +60,7 @@ function renderNews() {
     const open = element("button", {
       type: "button", class: "story-open", lang: "es", "aria-haspopup": "dialog",
     }, story.title);
-    open.onclick = () => openStory(story);
+    open.onclick = () => showReader({ ...story, language: "es" });
     return element("li", { class: "story" }, open, element("div", { class: "story-meta" },
       element("strong", {}, story.source), element("time", { datetime: story.date }, formatDay(story.date))));
   });
@@ -77,15 +77,35 @@ function renderNews() {
   }
 }
 
-function openStory(story) {
+const reader = $("#article-reader");
+let readingStory;
+const bodyTags = { heading: "h3", quote: "blockquote", item: "p", paragraph: "p" };
+
+function renderReaderBody(blocks) {
+  $("#reader-body").replaceChildren(...blocks.map(({ kind, text }) =>
+    element(bodyTags[kind] ?? "p", {}, kind === "item" ? "• " + text : text)));
+}
+
+function showReader(story) {
+  readingStory = story;
   $("#reader-source").textContent = story.source;
   $("#reader-title").textContent = story.title;
+  $("#reader-article").lang = story.language;
+  const author = $("#reader-author");
+  author.hidden = !story.author;
+  author.textContent = story.author ?? "";
   const time = $("#reader-date");
-  time.dateTime = story.date;
-  time.textContent = formatDay(story.date);
-  $("#reader-summary").textContent = story.summary;
+  time.hidden = !story.date;
+  time.dateTime = story.date ?? "";
+  time.textContent = story.date ? formatDay(story.date) : "";
   $("#reader-original").href = story.url;
-  $("#news-reader").showModal();
+  const license = $("#reader-license");
+  license.href = story.license.url;
+  license.textContent = story.license.name;
+  $("#reader-format").hidden = story.language !== "es";
+  renderReaderBody(story.body);
+  reader.showModal();
+  reader.querySelector(".reader-scroll").scrollTop = 0;
 }
 
 async function loadJson(path) {
@@ -387,7 +407,12 @@ function renderCuriosities() {
 
 function renderKnowledge() {
   const card = $("#daily-reading");
-  const credit = element("div", { class: "reading-credit" }, link(knowledge.url, "Read on Wikipedia", "source"));
+  const open = element("button", {
+    type: "button", class: "button button-green", id: "knowledge-open", "aria-haspopup": "dialog",
+  }, "Read introduction");
+  const article = knowledge;
+  open.onclick = () => openKnowledge(article);
+  const credit = element("div", { class: "reading-credit" }, open);
   if (knowledge.excerpt) credit.append(link(wikipediaLicense, "Wikipedia contributors · CC BY-SA 4.0", "reading-license"));
   card.replaceChildren(
     element("p", { class: "kicker" }, "Daily general knowledge"),
@@ -395,6 +420,26 @@ function renderKnowledge() {
     element("p", {}, knowledge.text),
     credit,
   );
+}
+
+async function openKnowledge(article) {
+  const paragraphs = strings => strings.map(text => ({ kind: "paragraph", text }));
+  const story = {
+    title: article.title, source: "Wikipedia · Introduction", author: "Wikipedia contributors",
+    url: article.url, language: "en", license: { name: "CC BY-SA 4.0", url: wikipediaLicense },
+    body: paragraphs(article.intro ?? ["Loading the introduction…"]),
+  };
+  showReader(story);
+  if (article.intro?.length) return;
+  let intro;
+  try {
+    intro = await wikipediaIntro(article.url);
+  } catch {
+    intro = [];
+  }
+  if (reader.open && readingStory === story) {
+    renderReaderBody(paragraphs(intro.length ? intro : [article.text, "The complete introduction is temporarily unavailable."]));
+  }
 }
 
 const date = $("#edition-date");
@@ -411,7 +456,7 @@ document.querySelectorAll(".tab").forEach(tab => {
     renderNews();
   };
 });
-$("#news-reader").onclick = event => {
+reader.onclick = event => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 };
 

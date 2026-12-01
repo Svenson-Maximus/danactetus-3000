@@ -3,7 +3,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync,
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { makeEdition, shiftDay, todayKey, validDay } from "../site/edition.js";
-import { featuredArticle } from "../site/reading.js";
+import { featuredArticle, wikipediaIntro } from "../site/reading.js";
 
 const { values } = parseArgs({
   options: {
@@ -17,7 +17,7 @@ if (!validDay(day)) throw new Error("Provide an edition date as YYYY-MM-DD.");
 
 const output = resolve(values.out);
 const archive = resolve(".edition-cache");
-const snapshots = join(archive, "news-reader");
+const snapshots = join(archive, "full-news");
 const readings = join(archive, "knowledge");
 const earliest = shiftDay(day, -13);
 const json = path => existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
@@ -67,6 +67,12 @@ if (!values.offline) {
     reading = await featuredArticle(day) ?? reading;
   } catch (error) {
     console.warn("Wikipedia featured article:", error.message);
+  }
+  try {
+    const intro = await wikipediaIntro(reading.url);
+    if (intro.length) reading = { ...reading, intro };
+  } catch (error) {
+    console.warn("Wikipedia introduction:", error.message);
   }
   writeJson(readingPath, reading);
 }

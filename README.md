@@ -12,13 +12,13 @@ Run `npm start` with Node.js and Python on the PATH. Open [the local preview](ht
 2. Under **Settings → Pages**, select **GitHub Actions** as the publishing source.
 3. Under **Actions → Publish Daily Brain Edition**, click **Run workflow**.
 
-The workflow builds on pushes to `main` and refreshes the issue twice a day on Madrid time. It verifies public access to stories and mixes Spanish-language publishers in the Spain and World feeds. Each story opens a short publisher summary with a link to the original. The workflow also fetches the featured article of the day from Wikipedia and retains up to 14 days of news and readings in the Actions cache.
+The workflow builds on pushes to `main` and refreshes the issue twice a day on Madrid time. It verifies public access and uses Spanish-language news sources with Creative Commons text licenses. Each story opens its full text in the reader with author, license and original source credits. The workflow also fetches the featured Wikipedia article and its introduction for the daily reading. It retains up to 14 days of news and readings in the Actions cache.
 
 Run `npm run edition` to build a deployment with refreshed news and readings. Run `npm run edition -- --offline` to build from the bundled snapshot and cached stories. Both commands write to `dist/`.
 
 ## Sources
 
-- The reader uses [RTVE](https://www.rtve.es/noticias/), [Europa Press](https://www.europapress.es/nacional/), [The Conversation España](https://theconversation.com/es), [DW Español](https://www.dw.com/es/), and [Noticias ONU](https://news.un.org/es/).
+- The news reader includes articles from [El Salto](https://www.elsaltodiario.com/comunidad/licencia), original reporting by [Agencia SINC](https://www.agenciasinc.es/Sobre-SINC/Licencia-CC), and [Global Voices en Español](https://es.globalvoices.org/about/pautas-de-republicacion/). Article text keeps its original license and is reformatted for the reader.
 - [Michael Fogleman's MIT-licensed Rush Hour project](https://github.com/fogleman/rush/tree/3e3b8396891d1802b30cb3129ae31fdedb319480/web) provides the embedded player and the rotating boards. Its vendored browser player includes a small patch to keep touch drags on the board.
 - The [Wikimedia featured feed](https://www.mediawiki.org/wiki/Wikifeeds_API) provides credited English Wikipedia excerpts. Philosophy prompts are paired with entries from the [Stanford Encyclopedia of Philosophy](https://plato.stanford.edu/).
 - Word Trail uses a five-letter subset of [SCOWL's English dictionaries](https://github.com/en-wl/wordlist/releases/tag/rel-2026.02.25). The answer bank and mini crossword clues were written for this site.

@@ -38,6 +38,23 @@ const readingShelf = [
 ];
 
 export const wikipediaLicense = "https://creativecommons.org/licenses/by-sa/4.0/";
+const wikiHeaders = { "Api-User-Agent": "Danactetus/1.1 (https://github.com/Svenson-Maximus/danactetus-3000)" };
+
+export async function wikipediaIntro(articleUrl) {
+  const article = new URL(articleUrl);
+  if (article.origin !== "https://en.wikipedia.org" || !article.pathname.startsWith("/wiki/")) return [];
+  const query = new URLSearchParams({
+    action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1",
+    titles: decodeURIComponent(article.pathname.slice(6)), format: "json", formatversion: "2", origin: "*",
+  });
+  const response = await fetch("https://en.wikipedia.org/w/api.php?" + query, {
+    headers: wikiHeaders, signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) return [];
+  const data = await response.json();
+  const lead = data?.query?.pages?.[0]?.extract ?? "";
+  return lead.split(/\n+/).map(paragraph => paragraph.trim()).filter(Boolean);
+}
 
 export function shelfArticle(number) {
   const [title, text] = readingShelf[((number % readingShelf.length) + readingShelf.length) % readingShelf.length];
@@ -47,7 +64,7 @@ export function shelfArticle(number) {
 export async function featuredArticle(date) {
   const url = "https://en.wikipedia.org/api/rest_v1/feed/featured/" + date.replaceAll("-", "/");
   const response = await fetch(url, {
-    headers: { "Api-User-Agent": "Danactetus/1.1 (https://github.com/Svenson-Maximus/danactetus-3000)" },
+    headers: wikiHeaders,
     signal: AbortSignal.timeout(7000),
   });
   if (!response.ok) return null;

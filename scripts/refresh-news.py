@@ -1,15 +1,15 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-import json
-import re
-import sys
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from itertools import zip_longest
+import json
 from pathlib import Path
-from urllib.parse import quote, urljoin, urlsplit, urlunsplit
+import re
+import sys
+from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
@@ -19,33 +19,49 @@ class Feed:
     source: str
     url: str
     article_host: str
-    kind: str = "rss"
+    license_name: str
+    license_url: str
+    body_marker: str = ""
+
+
+def el_salto(section):
+    return Feed(
+        "El Salto", f"https://www.elsaltodiario.com/{section}/feed", "elsaltodiario.com",
+        "CC BY-SA 3.0 ES", "https://creativecommons.org/licenses/by-sa/3.0/es/", "contenido-principal-articulo",
+    )
 
 
 FEEDS = {
     "spain": (
-        Feed("RTVE Noticias", "https://www.rtve.es/noticias/espana/", "rtve.es", "headings"),
-        Feed("Europa Press", "https://www.europapress.es/rss/rss.aspx?ch=66", "europapress.es"),
-        Feed("The Conversation España", "https://theconversation.com/es/articles.atom", "theconversation.com"),
+        el_salto("actualidad"),
+        Feed("Agencia SINC", "https://www.agenciasinc.es/feed/Noticias", "agenciasinc.es",
+             "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "ngl-vt-article_full_body"),
     ),
     "world": (
-        Feed("RTVE Noticias", "https://www.rtve.es/noticias/internacional/", "rtve.es", "headings"),
-        Feed("DW Español", "https://rss.dw.com/rdf/rss-sp-all", "dw.com"),
-        Feed("Noticias ONU", "https://news.un.org/feed/subscribe/es/news/all/rss.xml", "news.un.org"),
+        el_salto("global"),
+        Feed("Global Voices en Español", "https://es.globalvoices.org/feed/", "es.globalvoices.org",
+             "CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"),
     ),
 }
-ARTICLE = re.compile(r"/noticias/(\d{4})(\d{2})(\d{2})/[^/]+/\d+\.shtml$")
-HEADINGS = {"h2", "h3", "h4"}
+
+MAX_PER_SOURCE = 6
 FREE_MARKUP = re.compile(r"""["']?isAccessibleForFree["']?\s*:\s*["']?(?:false|0)\b""", re.IGNORECASE)
 GATE_CLASSES = {"paywall-content", "subscriber-only", "paywall-container", "locked-content", "premium-only", "article-paywall"}
-MAX_PER_SOURCE = 5
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+OMIT_TAGS = {"aside", "audio", "button", "figure", "figcaption", "form", "iframe", "nav", "script", "style", "svg", "video"}
+OMIT_CLASSES = {
+    "contenido-relacionado", "contenido_destacado", "texto_destacado_columna", "texto_destacado_central",
+    "wp-caption", "wp-caption-text", "article-share", "related-content",
+}
+BLOCKS = {"p": "paragraph", "h2": "heading", "h3": "heading", "h4": "heading",
+          "h5": "heading", "li": "item", "blockquote": "quote", "pre": "paragraph"}
 
 
 def compact(text):
     return " ".join(text.split())
 
 
-class Snippet(HTMLParser):
+class PlainText(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts = []
@@ -55,21 +71,9 @@ class Snippet(HTMLParser):
 
 
 def plain(text):
-    snippet = Snippet()
-    snippet.feed(text or "")
-    return compact(" ".join(snippet.parts))
-
-
-def summary_for(text, title):
-    text = plain(text)
-    if len(text) < 70 or text.casefold() == title.casefold():
-        return ""
-    words = text.split()
-    if len(words) <= 25:
-        return text
-    preview = words[:25]
-    stop = next((i + 1 for i in range(len(preview) - 1, 8, -1) if preview[i].endswith((".", "!", "?"))), None)
-    return " ".join(preview[:stop]).rstrip(",;:") + ("" if stop else "…")
+    parser = PlainText()
+    parser.feed(text or "")
+    return compact("".join(parser.parts))
 
 
 def clean_url(value, hostname):
@@ -91,48 +95,6 @@ def download(url):
         return contents, response.headers.get_content_charset() or "utf-8", response.geturl()
 
 
-class Headlines(HTMLParser):
-    def __init__(self, base_url, edition):
-        super().__init__(convert_charrefs=True)
-        self.base_url = base_url
-        self.edition = datetime.fromisoformat(edition).date()
-        self.items = {}
-        self.anchor = None
-        self.heading = None
-
-    def handle_starttag(self, tag, attrs):
-        if tag in HEADINGS:
-            self.heading = {"link": self.anchor, "text": []}
-        if tag == "a":
-            self.anchor = dict(attrs).get("href")
-            if self.heading is not None and self.anchor:
-                self.heading["link"] = self.anchor
-
-    def handle_data(self, data):
-        if self.heading is not None:
-            self.heading["text"].append(data)
-
-    def handle_endtag(self, tag):
-        if tag == "a":
-            self.anchor = None
-        if tag not in HEADINGS or self.heading is None:
-            return
-        heading, self.heading = self.heading, None
-        title = compact("".join(heading["text"]))
-        raw_url = heading["link"]
-        if not raw_url or not 18 <= len(title) <= 235:
-            return
-        url = urlsplit(urljoin(self.base_url, raw_url))
-        match = ARTICLE.fullmatch(url.path)
-        if url.hostname != "www.rtve.es" or url.scheme != "https" or not match:
-            return
-        date = datetime.fromisoformat("-".join(match.groups())).date()
-        if not self.edition - timedelta(days=7) <= date <= self.edition:
-            return
-        clean_url = "https://www.rtve.es" + url.path
-        self.items.setdefault(clean_url, {"title": title, "date": date.isoformat(), "url": clean_url})
-
-
 def article_date(value):
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
@@ -144,11 +106,15 @@ def article_date(value):
 
 
 def syndicated_items(contents, feed, edition):
-    root = ElementTree.fromstring(contents)
+    parser = ElementTree.XMLPullParser(["end"])
+    parser.feed(contents)
     latest = datetime.fromisoformat(edition).date()
     oldest = latest - timedelta(days=7)
     seen = set()
-    for entry in root.findall(".//{*}item") or root.findall(".//{*}entry"):
+    # Read complete entries even when a large feed extends past the download limit.
+    for _, entry in parser.read_events():
+        if entry.tag.split("}")[-1] not in {"item", "entry"}:
+            continue
         title = plain(entry.findtext("{*}title", ""))
         raw_date = next((entry.findtext("{*}" + field) for field in ("pubDate", "published", "date", "updated")
                          if entry.findtext("{*}" + field)), "")
@@ -159,72 +125,70 @@ def syndicated_items(contents, feed, edition):
         if not title or not date or not oldest <= date <= latest or not url or url in seen:
             continue
         seen.add(url)
+        names = [plain(node.findtext("{*}name") or node.text) for node in entry.findall("{*}author")]
+        creator = plain(entry.findtext("{*}creator"))
         yield {
             "title": title, "date": date.isoformat(), "url": url,
-            "description": entry.findtext("{*}summary") or entry.findtext("{*}description") or "",
+            "authors": [name for name in [*names, creator] if name],
+            "encoded": entry.findtext("{*}encoded") or "",
         }
 
 
-class ArticlePage(HTMLParser):
-    def __init__(self):
+class ArticleText(HTMLParser):
+    def __init__(self, marker="", block_tags=None):
         super().__init__(convert_charrefs=True)
-        self.description = ""
-        self.article = False
+        self.marker = marker
+        self.block_tags = block_tags or BLOCKS
+        self.stack = []
+        self.body = []
+        self.block_tag = None
+        self.parts = []
+        self.author = ""
         self.gated = False
-        self.paragraphs = []
-        self.article_paragraphs = []
-        self.article_depth = 0
-        self.paragraph = None
-        self.summary_depth = 0
-        self.highlights = []
-        self.highlight = None
 
     def handle_starttag(self, tag, fields):
         attrs = dict(fields)
         classes = set((attrs.get("class") or "").split())
-        if tag == "article" or "articleBody" in (attrs.get("itemprop") or "").split():
-            self.article = True
-        if tag == "article":
-            self.article_depth += 1
         if classes & GATE_CLASSES:
             self.gated = True
-        if tag == "div" and (self.summary_depth or (self.article_depth and "summary" in classes)):
-            self.summary_depth += 1
-        if tag == "li" and self.summary_depth:
-            self.highlight = []
         if tag == "meta":
             name = (attrs.get("property") or attrs.get("name") or attrs.get("itemprop") or "").lower()
             content = attrs.get("content") or ""
-            if name in {"og:description", "description"} and (not self.description or name == "og:description"):
-                self.description = content
-            if name == "og:type" and content == "article":
-                self.article = True
             if name == "isaccessibleforfree" and content.lower() in {"false", "0"}:
                 self.gated = True
-        if tag == "p":
-            self.paragraph = []
+            if name == "author":
+                self.author = compact(content)
+        _, selected, omitted = self.stack[-1] if self.stack else ("", not self.marker, False)
+        if tag in VOID:
+            if tag == "br" and selected and not omitted and self.block_tag:
+                self.parts.append(" ")
+            return
+        selected = selected or self.marker == attrs.get("id") or self.marker in classes
+        omitted = omitted or tag in OMIT_TAGS or bool(classes & OMIT_CLASSES)
+        self.stack.append((tag, selected, omitted))
+        if selected and not omitted and tag in self.block_tags:
+            self.flush()
+            self.block_tag = tag
 
     def handle_data(self, data):
-        if self.paragraph is not None:
-            self.paragraph.append(data)
-        if self.highlight is not None:
-            self.highlight.append(data)
+        if self.block_tag and self.stack and not self.stack[-1][2]:
+            self.parts.append(data)
 
     def handle_endtag(self, tag):
-        if tag == "div" and self.summary_depth:
-            self.summary_depth -= 1
-        if tag == "li" and self.highlight is not None:
-            self.highlights.append(compact("".join(self.highlight)))
-            self.highlight = None
-        if tag == "article":
-            self.article_depth = max(0, self.article_depth - 1)
-        if tag == "p" and self.paragraph is not None:
-            text = compact("".join(self.paragraph))
-            if len(text.split()) >= 12:
-                self.paragraphs.append(text)
-                if self.article_depth:
-                    self.article_paragraphs.append(text)
-            self.paragraph = None
+        index = next((i for i in range(len(self.stack) - 1, -1, -1) if self.stack[i][0] == tag), None)
+        if index is None:
+            return
+        if tag == self.block_tag and not self.stack[index][2]:
+            self.flush()
+        del self.stack[index:]
+
+    def flush(self):
+        if self.block_tag:
+            text = compact("".join(self.parts))
+            if text:
+                self.body.append({"kind": self.block_tags[self.block_tag], "text": text})
+        self.block_tag = None
+        self.parts.clear()
 
 
 def readable_story(candidate, feed):
@@ -238,34 +202,46 @@ def readable_story(candidate, feed):
     html = raw.decode(charset, errors="replace")
     if FREE_MARKUP.search(html):
         return None
-    page = ArticlePage()
+    page = ArticleText(feed.body_marker or "unselected-article-root")
     page.feed(html)
-    if page.gated or not page.article or len(page.paragraphs) < 2:
+    if page.gated:
         return None
-    title = candidate["title"]
-    highlights = " ".join(line.rstrip(".") + "." for line in page.highlights[:2] if line)
-    summary = (summary_for(candidate.get("description"), title) or summary_for(page.description, title)
-               or summary_for(highlights, title))
-    if not summary:
-        summary = next((excerpt for text in page.article_paragraphs if (excerpt := summary_for(text, title))), "")
-    if not summary:
+
+    if feed.article_host == "agenciasinc.es" and (
+        candidate["authors"] != ["SINC"] or not re.search(r"Derechos:\s*<strong>\s*Creative Commons", html, re.I)
+    ):
         return None
-    return {"title": title, "date": candidate["date"], "url": url, "source": feed.source, "summary": summary}
+
+    if feed.body_marker:
+        body = page.body
+        byline = []
+    else:
+        # Global Voices supplies the licensed body in its RSS content module.
+        supplied = ArticleText()
+        supplied.feed(candidate["encoded"])
+        body = supplied.body
+        credits = ArticleText("post-header-credit", {"a": "author"})
+        credits.feed(html)
+        byline = [block["text"] for block in credits.body]
+    paragraphs = [block["text"] for block in body if block["kind"] == "paragraph"]
+    authors = list(dict.fromkeys([name for name in [page.author, *byline, *candidate["authors"]] if name]))
+    if not authors or len(paragraphs) < 3 or sum(len(text.split()) for text in paragraphs) < 120:
+        return None
+    return {
+        "title": candidate["title"], "date": candidate["date"], "url": url, "source": feed.source,
+        "author": " · ".join(authors), "body": body,
+        "license": {"name": feed.license_name, "url": feed.license_url},
+    }
 
 
 def fresh_stories(feed, edition, workers):
     try:
-        raw, charset, _ = download(feed.url)
-        if feed.kind == "headings":
-            parser = Headlines(feed.url, edition)
-            parser.feed(raw.decode(charset, errors="replace"))
-            candidates = list(parser.items.values())
-        else:
-            candidates = list(syndicated_items(raw, feed, edition))
+        raw, _, _ = download(feed.url)
+        candidates = list(syndicated_items(raw, feed, edition))
     except (OSError, ValueError, ElementTree.ParseError) as error:
         print(f"{feed.source}: {error}", file=sys.stderr)
         return []
-    checked = workers.map(lambda item: readable_story(item, feed), candidates[:MAX_PER_SOURCE + 3])
+    checked = workers.map(lambda item: readable_story(item, feed), candidates[:MAX_PER_SOURCE + 4])
     return [story for story in checked if story][:MAX_PER_SOURCE]
 
 
@@ -281,11 +257,11 @@ def mix_sources(sources):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Refresh the Danactetus news reader with verified public stories.")
+    parser = argparse.ArgumentParser(description="Refresh the Danactetus news reader with licensed full articles.")
     parser.add_argument("edition")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    with ThreadPoolExecutor(max_workers=6) as feeds, ThreadPoolExecutor(max_workers=8) as articles:
+    with ThreadPoolExecutor(max_workers=4) as feeds, ThreadPoolExecutor(max_workers=8) as articles:
         pending = {
             region: [feeds.submit(fresh_stories, feed, args.edition, articles) for feed in sources]
             for region, sources in FEEDS.items()
@@ -300,7 +276,7 @@ def main():
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     for region, data in regions.items():
         names = sorted({story["source"] for story in data["items"]})
-        print(f"{region}: {len(data['items'])} verified stories from {', '.join(names) or 'no sources'}")
+        print(f"{region}: {len(data['items'])} full articles from {', '.join(names) or 'no sources'}")
 
 
 if __name__ == "__main__":

@@ -190,19 +190,24 @@
     <footer class="footer"><span class="flower" aria-hidden="true">✿</span><p>The Danactetus-3000 <span>·</span> Daily Brain Edition</p><a href="#main">Back to top</a></footer>
     <noscript><p class="quiet">This edition needs JavaScript to load its daily content.</p></noscript>
   </div>
-  <dialog id="news-reader" aria-labelledby="reader-title">
-    <article class="reader-article">
-      <div class="reader-top">
-        <p id="reader-source" class="kicker"></p>
-        <form method="dialog"><button class="button" type="submit" autofocus>Close</button></form>
-      </div>
-      <div lang="es">
+  <dialog id="article-reader" aria-labelledby="reader-title">
+    <div class="reader-top">
+      <p id="reader-source" class="kicker"></p>
+      <form method="dialog"><button class="button" type="submit" autofocus>Close</button></form>
+    </div>
+    <div class="reader-scroll" tabindex="0" role="region" aria-label="Article text">
+      <article class="reader-article" id="reader-article">
         <h2 id="reader-title"></h2>
-        <time id="reader-date"></time>
-        <p id="reader-summary"></p>
-      </div>
-      <a id="reader-original" class="button" target="_blank" rel="noopener noreferrer">Read full article at source</a>
-    </article>
+        <div class="reader-credit">
+          <p id="reader-author"></p>
+          <time id="reader-date"></time>
+          <a id="reader-original" lang="en" target="_blank" rel="noopener noreferrer">Original article</a>
+          <a id="reader-license" target="_blank" rel="noopener noreferrer"></a>
+          <span id="reader-format">Edición de texto</span>
+        </div>
+        <div id="reader-body" class="reader-body" aria-live="polite"></div>
+      </article>
+    </div>
   </dialog>
 </body>
 </html>
