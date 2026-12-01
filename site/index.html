@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f0e2">
   <meta name="description" content="An ad-free daily notebook of news, puzzles and little discoveries.">
-  <title>The DanaCletus-3000 · Daily Brain Edition</title>
+  <title>The Danactetus-3000 · Daily Brain Edition</title>
+  <script src="theme.js"></script>
   <link rel="icon" href="favicon.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,21 +18,24 @@
   <a class="skip" href="#main">Skip to the edition</a>
   <div class="site">
     <header class="topbar">
-      <a class="brand" href="./"><span class="flower" aria-hidden="true">✿</span> DanaCletus-3000</a>
+      <a class="brand" href="./"><span class="flower" aria-hidden="true">✿</span> Danactetus-3000</a>
       <nav class="site-nav" aria-label="Sections">
         <a href="#news">News</a>
         <a href="#puzzles">Puzzles</a>
         <a href="#move">Movement</a>
         <a href="#curiosities">Curiosities</a>
       </nav>
-      <details class="print-menu">
-        <summary class="button"><span aria-hidden="true">⎙</span> Print edition</summary>
-        <div class="print-options">
-          <button type="button" id="print-now">Print in browser</button>
-          <a id="pdf-link" hidden download>Download PDF</a>
-          <button type="button" id="tex-link">Download LaTeX source</button>
-        </div>
-      </details>
+      <div class="header-actions">
+        <button id="theme-toggle" class="button theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><span aria-hidden="true">☾</span></button>
+        <details class="print-menu">
+          <summary class="button"><span aria-hidden="true">⎙</span> Print edition</summary>
+          <div class="print-options">
+            <button type="button" id="print-now">Print in browser</button>
+            <a id="pdf-link" hidden download>Download PDF</a>
+            <button type="button" id="tex-link">Download LaTeX source</button>
+          </div>
+        </details>
+      </div>
     </header>
 
     <main id="main">
@@ -39,7 +43,7 @@
         <canvas class="vine vine-left" width="270" height="340" aria-hidden="true"></canvas>
         <canvas class="vine vine-right" width="270" height="340" aria-hidden="true"></canvas>
         <p class="mast-kicker">The daily notebook</p>
-        <h1>The DanaCletus<span>-3000</span></h1>
+        <h1>The Danactetus<span>-3000</span></h1>
         <p class="mast-sub">Daily Brain Edition <span>✦</span> <em>Creepy-friendly</em></p>
         <div class="mast-rule" aria-hidden="true"></div>
       </header>
@@ -63,7 +67,7 @@
             <button type="button" class="tab" data-region="spain" aria-pressed="true">Spain</button>
             <button type="button" class="tab" data-region="world" aria-pressed="false">World</button>
           </div>
-          <div id="news-list" aria-live="polite">
+          <div id="news-list" role="region" aria-label="Spain headlines" aria-live="polite" tabindex="0">
             <p class="quiet">Fetching headlines…</p>
           </div>
           <div class="news-footer">
@@ -72,15 +76,18 @@
           </div>
         </section>
 
-        <section class="card quiz-card" id="quiz" aria-labelledby="quiz-title">
-          <div class="section-top">
-            <div class="section-heading">
-              <span class="seal seal-pink" aria-hidden="true">✶</span>
-              <div><p class="kicker">General knowledge</p><h2 id="quiz-title">The daily quiz</h2></div>
+        <div class="lead-side">
+          <section class="card quiz-card" id="quiz" aria-labelledby="quiz-title">
+            <div class="section-top">
+              <div class="section-heading">
+                <span class="seal seal-pink" aria-hidden="true">✶</span>
+                <div><p class="kicker">General knowledge</p><h2 id="quiz-title">The daily quiz</h2></div>
+              </div>
             </div>
-          </div>
-          <div id="quiz-play"></div>
-        </section>
+            <div id="quiz-play"></div>
+          </section>
+          <article class="card daily-reading" id="daily-reading" aria-label="Daily general knowledge"></article>
+        </div>
       </div>
 
       <section id="puzzles" class="group" aria-labelledby="puzzles-title">
@@ -141,6 +148,26 @@
             </div>
             <p class="rush-credit">Original player by <a id="rush-source" target="_blank" rel="noopener noreferrer">Michael Fogleman</a></p>
           </section>
+
+          <section class="card crossword-card" aria-labelledby="crossword-title">
+            <div class="section-top">
+              <div class="section-heading"><span class="seal seal-green" aria-hidden="true">▦</span>
+                <h3 id="crossword-title">Mini crossword</h3>
+              </div>
+            </div>
+            <p class="card-intro">Choose an Across or Down clue to start filling the grid.</p>
+            <div id="crossword-play"></div>
+          </section>
+
+          <section class="card trail-card" aria-labelledby="trail-title">
+            <div class="section-top">
+              <div class="section-heading"><span class="seal seal-pink" aria-hidden="true">Aa</span>
+                <div><p class="kicker">Five-letter puzzle</p><h3 id="trail-title">Word Trail</h3></div>
+              </div>
+            </div>
+            <p class="card-intro">Find the secret word. Underlined letters are in place, and the clue below each guess lists the letters that belong elsewhere or are absent.</p>
+            <div id="trail-play"></div>
+          </section>
         </div>
       </section>
 
@@ -167,7 +194,7 @@
         <div id="curiosity-grid" class="curiosity-grid"></div>
       </section>
     </main>
-    <footer class="footer"><span class="flower" aria-hidden="true">✿</span><p>The DanaCletus-3000 <span>·</span> Daily Brain Edition</p><a href="#main">Back to top</a></footer>
+    <footer class="footer"><span class="flower" aria-hidden="true">✿</span><p>The Danactetus-3000 <span>·</span> Daily Brain Edition</p><a href="#main">Back to top</a></footer>
     <noscript><p class="quiet">This edition needs JavaScript to load its daily content.</p></noscript>
   </div>
   <article id="paper-copy" aria-label="Printable edition"></article>

@@ -1,6 +1,8 @@
 import { editionZone, feedSources, formatDay, makeEdition, rushURL, shiftDay, todayKey, validDay } from "./edition.js";
 import { drawVine, mandalaPainter } from "./art.js";
 import { browserPrint, makeLatex } from "./print.js";
+import { featuredArticle, wikipediaLicense } from "./reading.js";
+import { wireCrossword, wireWordTrail } from "./games-ui.js";
 
 const $ = selector => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -9,6 +11,7 @@ const requested = params.get("date");
 const historical = validDay(requested) && requested >= "2000-01-02" && requested < today;
 const edition = makeEdition(historical ? requested : today);
 let news = null;
+let knowledge = edition.knowledge;
 let region = "spain";
 
 function element(tag, attributes = {}, ...children) {
@@ -23,7 +26,9 @@ const status = () => element("p", { class: "status", role: "status" });
 
 function readProgress(name, fallback) {
   try {
-    return JSON.parse(localStorage.getItem("danacletus:" + edition.key + ":" + name)) ?? fallback;
+    const key = edition.key + ":" + name;
+    const saved = localStorage.getItem("danactetus:" + key) ?? localStorage.getItem("danacletus:" + key);
+    return JSON.parse(saved) ?? fallback;
   } catch {
     return fallback;
   }
@@ -31,7 +36,7 @@ function readProgress(name, fallback) {
 
 function saveProgress(name, value) {
   try {
-    localStorage.setItem("danacletus:" + edition.key + ":" + name, JSON.stringify(value));
+    localStorage.setItem("danactetus:" + edition.key + ":" + name, JSON.stringify(value));
   } catch {
     // Games remain playable with in-memory progress when storage is disabled.
   }
@@ -43,6 +48,8 @@ function renderNews() {
   const section = news?.regions?.[region];
   const items = section?.items;
   $("#news-source").href = feedSources[region];
+  content.setAttribute("aria-label", region === "spain" ? "Spain headlines" : "World headlines");
+  content.scrollTop = 0;
   updated.textContent = "";
   if (!items?.length) {
     content.replaceChildren(element("p", { class: "quiet" },
@@ -50,7 +57,7 @@ function renderNews() {
     return;
   }
   const stories = items.map(story => element("li", { class: "story" },
-    link(story.url, story.title),
+    element("span", { lang: story.language || "es" }, link(story.url, story.title)),
     element("time", { datetime: story.date }, formatDay(story.date)),
   ));
   content.replaceChildren(element("ul", { class: "news-items" }, ...stories));
@@ -82,6 +89,20 @@ async function loadNews() {
     news = current;
   }
   renderNews();
+}
+
+async function loadKnowledge() {
+  const archived = await loadJson("knowledge/" + edition.key + ".json");
+  if (archived?.url) {
+    knowledge = archived;
+  } else {
+    try {
+      knowledge = await featuredArticle(edition.key) ?? knowledge;
+    } catch {
+      // The edition already has a date-based Wikipedia reading.
+    }
+  }
+  renderKnowledge();
 }
 
 function wireQuiz() {
@@ -312,9 +333,10 @@ function wireTimer() {
 
 function renderCuriosities() {
   const [logicTitle, question, solution] = edition.logic;
+  const philosophy = edition.philosophy;
   const cards = [
     ["Science discovery", edition.science],
-    ["Philosophy question", { title: "Something to think about", text: edition.philosophy }],
+    ["Philosophy question", { title: philosophy.title, text: philosophy.question }],
     ["From history", edition.history],
     ["Logic puzzle", { title: logicTitle, text: question }],
     ["Good news revisited", edition.goodNews],
@@ -323,14 +345,34 @@ function renderCuriosities() {
     const card = element("article", { class: "card" }, element("p", { class: "kicker" }, category),
       element("h3", {}, story.title), element("p", {}, story.text));
     if (story.url) card.append(link(story.url, story.source, "source"));
+    if (category === "Philosophy question") {
+      card.classList.add("philosophy-card");
+      card.append(
+        element("p", { class: "philosopher" }, philosophy.person),
+        element("p", {}, philosophy.context),
+        link(philosophy.url, "Stanford Encyclopedia of Philosophy", "source"),
+      );
+    }
     if (category === "Logic puzzle") card.append(element("details", {}, element("summary", {}, "Show answer"), element("p", {}, solution)));
     return card;
   }));
 }
 
+function renderKnowledge() {
+  const card = $("#daily-reading");
+  const credit = element("div", { class: "reading-credit" }, link(knowledge.url, "Read on Wikipedia", "source"));
+  if (knowledge.excerpt) credit.append(link(wikipediaLicense, "Wikipedia contributors · CC BY-SA 4.0", "reading-license"));
+  card.replaceChildren(
+    element("p", { class: "kicker" }, "Daily general knowledge"),
+    element("h3", {}, knowledge.title),
+    element("p", {}, knowledge.text),
+    credit,
+  );
+}
+
 function downloadLatex() {
-  const url = URL.createObjectURL(new Blob([makeLatex(edition, news)], { type: "application/x-tex;charset=utf-8" }));
-  const a = element("a", { href: url, download: "DanaCletus-" + edition.key + ".tex" });
+  const url = URL.createObjectURL(new Blob([makeLatex(edition, news, knowledge)], { type: "application/x-tex;charset=utf-8" }));
+  const a = element("a", { href: url, download: "Danactetus-" + edition.key + ".tex" });
   document.body.append(a);
   a.click();
   a.remove();
@@ -338,7 +380,7 @@ function downloadLatex() {
 }
 
 function renderPrint() {
-  browserPrint($("#paper-copy"), edition, news, element);
+  browserPrint($("#paper-copy"), edition, news, element, knowledge);
 }
 
 const date = $("#edition-date");
@@ -361,7 +403,7 @@ rushLink.href = rushURL(edition.rush);
 $("#rush-moves").textContent = edition.rush.split("/")[1] + "+ moves";
 $("#rush-play").onclick = () => {
   const frame = element("iframe", {
-    title: "Michael Fogleman’s daily Rush Hour puzzle", src: rushLink.href, referrerpolicy: "no-referrer",
+    title: "Michael Fogleman’s daily Rush Hour puzzle", src: "vendor/rush/index.html#" + edition.rush,
   });
   $("#rush-window").replaceChildren(frame);
   frame.focus();
@@ -374,10 +416,15 @@ wireQuiz();
 wireSudoku();
 wireMandala();
 wireWords();
+const progress = { element, load: readProgress, save: saveProgress };
+wireCrossword($("#crossword-play"), edition.crossword, progress);
+wireWordTrail($("#trail-play"), edition.wordTrail, progress);
 wireTimer();
 renderCuriosities();
+renderKnowledge();
 renderPrint();
 loadNews().then(renderPrint);
+loadKnowledge().then(renderPrint);
 loadJson("print/index.json").then(available => {
   if (!available?.includes(edition.key)) return;
   const pdf = $("#pdf-link");

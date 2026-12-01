@@ -1,4 +1,6 @@
-import { activities, goodNews, history, logic, philosophy, quizBank, rushBoards, science, wordBank } from "./edition-data.js";
+import { activities, goodNews, history, logic, quizBank, rushBoards, science, wordBank } from "./edition-data.js";
+import { philosophy, shelfArticle } from "./reading.js";
+import { makeCrossword, wordTrailAnswer } from "./word-games.js";
 
 export const editionZone = "Europe/Madrid";
 const launchDay = "2026-12-01";
@@ -232,10 +234,13 @@ export function makeEdition(key) {
     }),
     sudoku: sudokuFor(number),
     words,
+    crossword: makeCrossword(number, randomFor(number * 32719 + 2107)),
+    wordTrail: wordTrailAnswer(number),
     mandala: mandalaFor(number),
     rush: at(rushBoards),
     activity: at(activities),
     philosophy: at(philosophy),
+    knowledge: shelfArticle(number),
     science: at(science),
     history: at(history),
     goodNews: at(goodNews, 1),

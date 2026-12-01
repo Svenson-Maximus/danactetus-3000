@@ -40,9 +40,10 @@ jobs:
           sudo apt-get -qq install --no-install-recommends texlive-luatex texlive-latex-extra texlive-pictures lmodern poppler-utils
       - name: Refresh headlines and compile the print edition
         run: |
-          npm run edition
-          pdf="dist/print/$(TZ=Europe/Madrid date +%F).pdf"
-          test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 3
+          day="$(TZ=Europe/Madrid date +%F)"
+          npm run edition -- --date "$day"
+          pdf="dist/print/$day.pdf"
+          test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 4
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

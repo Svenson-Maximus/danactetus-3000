@@ -59,19 +59,19 @@ class Headlines(HTMLParser):
 
 
 def fetch_headlines(url, edition):
-    request = Request(url, headers={"User-Agent": "DanaCletus Daily Brain Edition (+plain headline links)"})
+    request = Request(url, headers={"User-Agent": "Danactetus Daily Brain Edition (+plain headline links)"})
     with urlopen(request, timeout=16) as response:
         contents = response.read(4 * 1024 * 1024).decode(response.headers.get_content_charset() or "utf-8")
     parser = Headlines(url, edition)
     parser.feed(contents)
-    items = list(parser.items.values())[:3]
+    items = list(parser.items.values())[:12]
     if not items:
         raise ValueError("No recent article headings found")
     return {"fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "items": items}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Refresh the DanaCletus headline snapshot from RTVE.")
+    parser = argparse.ArgumentParser(description="Refresh the Danactetus headline snapshot from RTVE.")
     parser.add_argument("edition")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
@@ -85,7 +85,7 @@ def main():
     if regions:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         result = {"key": args.edition, "regions": regions}
-        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { makeEdition, rushURL, shiftDay, solutionCount, todayKey, validDay } from "../site/edition.js";
 import { makeLatex } from "../site/print.js";
+import { trailFeedback } from "../site/word-games.js";
 
 const opening = "2026-12-01";
 
@@ -39,16 +40,70 @@ test("a year of daily editions is reproducible and has unique, valid Sudoku solu
   assert.equal(new URL(rushURL(makeEdition(opening).rush)).hash, "#ooxCCLDDJEELAAJKooIoJKooIFFooxoHHooo/18");
 });
 
-test("LaTeX includes both news sections, puzzles, citations and a separate answer page", () => {
+test("successive dates produce playable, connected crosswords and different five-letter answers", () => {
+  let previous;
+  for (let offset = -20; offset < 365; offset++) {
+    const edition = makeEdition(shiftDay(opening, offset));
+    const { crossword, wordTrail } = edition;
+    assert.match(wordTrail, /^[A-Z]{5}$/);
+    if (previous) {
+      assert.notEqual(wordTrail, previous.wordTrail);
+      assert.notDeepEqual(crossword, previous.crossword);
+      assert.notEqual(edition.philosophy.person, previous.philosophy.person);
+      assert.notEqual(edition.knowledge.url, previous.knowledge.url);
+    }
+    previous = edition;
+    assert.ok(crossword.clues.length >= 5);
+    const connections = new Set([crossword.clues[0]]);
+    for (const clue of crossword.clues) {
+      assert.equal(clue.cells.map(i => crossword.cells[i].letter).join(""), clue.answer);
+      assert.equal(clue.number, crossword.cells[clue.cells[0]].number);
+    }
+    for (const connected of connections) {
+      crossword.clues.filter(clue => clue.cells.some(i => connected.cells.includes(i))).forEach(clue => connections.add(clue));
+    }
+    assert.equal(connections.size, crossword.clues.length);
+    crossword.cells.forEach((cell, i) => {
+      if (!cell) return;
+      const dirs = crossword.clues.filter(clue => clue.cells.includes(i)).map(clue => clue.direction);
+      assert.ok(dirs.length > 0 && dirs.length === new Set(dirs).size);
+      if (i % crossword.columns !== crossword.columns - 1 && crossword.cells[i + 1]) {
+        assert.ok(crossword.clues.some(clue => clue.direction === "Across" && clue.cells.includes(i) && clue.cells.includes(i + 1)));
+      }
+      if (crossword.cells[i + crossword.columns]) {
+        assert.ok(crossword.clues.some(clue => clue.direction === "Down" && clue.cells.includes(i) && clue.cells.includes(i + crossword.columns)));
+      }
+    });
+  }
+});
+
+test("Word Trail uses each target letter only once for repeated guesses", () => {
+  assert.deepEqual(trailFeedback("EERIE", "CEDAR"), {
+    exact: [false, true, false, false, false],
+    elsewhere: ["R"],
+    absent: ["E", "I", "E"],
+  });
+  assert.deepEqual(trailFeedback("EERIE", "SHEEP"), {
+    exact: [false, false, false, false, false],
+    elsewhere: ["E", "E"],
+    absent: ["R", "I", "E"],
+  });
+});
+
+test("LaTeX includes both news sections, new puzzles, sources and a separate answer page", () => {
   const news = JSON.parse(readFileSync(new URL("../site/news.json", import.meta.url), "utf8"));
   const edition = makeEdition(opening);
   const latex = makeLatex(edition, news);
   assert.match(latex, /\\documentclass/);
-  assert.match(latex, /Brussels approves Spain/);
+  assert.match(latex, /Spain .*RTVE/);
   assert.match(latex, /Sarkozy/);
+  assert.match(latex, /\\section\*\{Mini crossword\}/);
+  assert.match(latex, /\\section\*\{Word Trail\}/);
+  assert.match(latex, /\\section\*\{Daily general knowledge\}/);
+  assert.match(latex, /Philippa Foot/);
   assert.match(latex, /\\begin\{tikzpicture\}/);
   assert.match(latex, /\\#ooxCCLDDJEELAAJKooIoJKooIFFooxoHHooo\/18/);
-  assert.equal(latex.match(/\\newpage/g).length, 2);
+  assert.equal(latex.match(/\\newpage/g).length, 3);
   assert.match(latex, /\\newpage[\s\S]*\\section\*\{Answer key\}/);
   assert.match(latex, /\\end\{document\}/);
 });

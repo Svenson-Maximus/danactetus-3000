@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { makeEdition, shiftDay, todayKey, validDay } from "../site/edition.js";
 import { makeLatex } from "../site/print.js";
+import { featuredArticle } from "../site/reading.js";
 
 const { values } = parseArgs({
   options: {
@@ -20,6 +21,7 @@ const output = resolve(values.out);
 const archive = resolve(".edition-cache");
 const snapshots = join(archive, "news");
 const pdfs = join(archive, "pdf");
+const readings = join(archive, "knowledge");
 const earliest = shiftDay(day, -13);
 const json = path => existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
 const writeJson = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
@@ -30,7 +32,7 @@ function run(program, args, cwd) {
   if (result.status !== 0) throw new Error(program + " failed with exit code " + result.status);
 }
 
-for (const path of [output, snapshots, pdfs]) mkdirSync(path, { recursive: true });
+for (const path of [output, snapshots, pdfs, readings]) mkdirSync(path, { recursive: true });
 cpSync("site", output, { recursive: true });
 const initial = json("site/news.json");
 const initialSnapshot = join(snapshots, initial.key + ".json");
@@ -50,8 +52,10 @@ for (const file of readdirSync(snapshots).sort()) {
 
 const newsOutput = join(output, "news");
 const printOutput = join(output, "print");
+const readingOutput = join(output, "knowledge");
 mkdirSync(newsOutput, { recursive: true });
 mkdirSync(printOutput, { recursive: true });
+mkdirSync(readingOutput, { recursive: true });
 writeJson(join(output, "news.json"), bulletin);
 for (const file of readdirSync(snapshots)) {
   const key = file.slice(0, -5);
@@ -60,7 +64,25 @@ for (const file of readdirSync(snapshots)) {
   if (key >= earliest && key <= day) copyFileSync(join(snapshots, file), join(newsOutput, file));
 }
 
-writeFileSync(join(printOutput, day + ".tex"), makeLatex(makeEdition(day), bulletin), "utf8");
+const edition = makeEdition(day);
+const readingPath = join(readings, day + ".json");
+let reading = json(readingPath) ?? edition.knowledge;
+if (!values.offline) {
+  try {
+    reading = await featuredArticle(day) ?? reading;
+  } catch (error) {
+    console.warn("Wikipedia featured article:", error.message);
+  }
+  writeJson(readingPath, reading);
+}
+for (const file of readdirSync(readings)) {
+  const key = file.slice(0, -5);
+  if (!file.endsWith(".json") || !validDay(key)) continue;
+  if (!values.offline && key < earliest) unlinkSync(join(readings, file));
+  if (key >= earliest && key <= day) copyFileSync(join(readings, file), join(readingOutput, file));
+}
+writeJson(join(readingOutput, day + ".json"), reading);
+writeFileSync(join(printOutput, day + ".tex"), makeLatex(edition, bulletin, reading), "utf8");
 if (!values["source-only"]) {
   run("lualatex", ["-interaction=nonstopmode", "-halt-on-error", "-output-directory=" + pdfs, day + ".tex"], printOutput);
   for (const extension of [".aux", ".log", ".out"]) {

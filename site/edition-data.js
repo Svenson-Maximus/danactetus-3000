@@ -150,20 +150,6 @@ export const activities = [
   ["Gentle seated stretch", "Warm up with 3 minutes of light seated marching.", "Alternate gentle upper-body turns, ankle circles and chest stretches for 9 minutes. Keep movements small and rest between sets.", "Spend 3 minutes slowing down with easy ankle and hand movements."],
 ];
 
-export const philosophy = [
-  "Which is more valuable, being certain or being willing to change your mind?",
-  "If someone helps you anonymously, does knowing who they were change the gift?",
-  "What makes a place feel like home when the people in it change?",
-  "When does keeping an old habit become a choice?",
-  "Do we have a responsibility to preserve things nobody currently uses?",
-  "Which decisions would you make differently if nobody could keep score?",
-  "What do you owe your future self, and what do they owe you?",
-  "Would you rather have a question you can live with or an answer you cannot act on?",
-  "When can silence be a form of participation?",
-  "Can you appreciate something fully while wanting to change it?",
-  "How much of a good day depends on what you notice?",
-];
-
 export const science = [
   { title: "Carbon dioxide on a distant world", text: "Webb detected carbon dioxide in the atmosphere of WASP-39 b. Starlight filtered through the planet's atmosphere revealed the molecule's infrared signature.", source: "NASA", url: "https://science.nasa.gov/missions/webb/nasas-webb-detects-carbon-dioxide-in-exoplanet-atmosphere/" },
   { title: "An ocean under the ice", text: "Cassini found evidence for a global ocean beneath the icy surface of Saturn's moon Enceladus. Plumes at its south pole let the spacecraft sample material from below.", source: "NASA", url: "https://science.nasa.gov/saturn/moons/enceladus/" },

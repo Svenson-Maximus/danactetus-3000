@@ -1,16 +1,25 @@
 import { mandalaPainter } from "./art.js";
 import { activitySource, feedSources, rushURL } from "./edition.js";
+import { wikipediaLicense } from "./reading.js";
 
 const regions = [["spain", "Spain"], ["world", "World"]];
-const headlineItems = (news, region) => news?.regions?.[region]?.items ?? [];
+const headlineItems = (news, region) => news?.regions?.[region]?.items.slice(0, 3) ?? [];
 const extras = edition => [
   ["Science discovery", edition.science],
-  ["Philosophy question", { title: "", text: edition.philosophy }],
+  ["Philosophy question", {
+    title: edition.philosophy.title, text: edition.philosophy.question,
+    context: edition.philosophy.person + " — " + edition.philosophy.context,
+    source: "Stanford Encyclopedia of Philosophy", url: edition.philosophy.url,
+  }],
   ["From history", edition.history],
   ["Good news revisited", edition.goodNews],
 ];
 
-export function browserPrint(container, edition, news, el) {
+const clueLabel = clue => clue.number + ". " + clue.clue + " (" + clue.answer.length + ")";
+const answerLabel = clue => clue.number + " " + clue.direction + " — " + clue.answer;
+const trailInstructions = "Find the five-letter word in seven guesses. Use the online hints or have a partner check each guess against the answer key.";
+
+export function browserPrint(container, edition, news, el, knowledge = edition.knowledge) {
   const [activity, ...steps] = edition.activity;
   const text = value => el("p", {}, value);
   const heading = value => el("h2", {}, value);
@@ -24,10 +33,19 @@ export function browserPrint(container, edition, news, el) {
   );
   const canvas = el("canvas", { class: "paper-mandala", width: "900", height: "900", "aria-label": "Mandala outline" });
   mandalaPainter(canvas, edition.mandala, "#191919").paint();
+  const { crossword } = edition;
+  const crossGrid = el("table", { class: "paper-crossword", "aria-label": "Daily crossword" },
+    el("tbody", {}, ...Array.from({ length: crossword.rows }, (_, i) =>
+      el("tr", {}, ...crossword.cells.slice(i * crossword.columns, (i + 1) * crossword.columns).map(cell =>
+        cell ? el("td", {}, cell.number ? el("small", {}, String(cell.number)) : "")
+          : el("td", { class: "block" })),
+      )),
+    ),
+  );
 
   container.replaceChildren(
     page(
-      el("h1", {}, "The DanaCletus-3000"),
+      el("h1", {}, "The Danactetus-3000"),
       text("Daily Brain Edition · " + edition.label),
       heading("News desk"),
       ...regions.map(([region, name]) => {
@@ -53,9 +71,23 @@ export function browserPrint(container, edition, news, el) {
       heading("Rush Hour"), el("p", {}, link(rushURL(edition.rush), "Play the daily board on Michael Fogleman’s site.")),
     ),
     page(
+      heading("Mini crossword"), crossGrid,
+      row(...["Across", "Down"].map(direction => el("div", {},
+        el("h3", {}, direction),
+        ...crossword.clues.filter(clue => clue.direction === direction).map(clue => text(clueLabel(clue))),
+      ))),
+      heading("Word Trail"), text(trailInstructions),
+      el("ol", {}, ...Array.from({ length: 7 }, () => el("li", { class: "paper-guesses" },
+        "___ ___ ___ ___ ___        Clues _____________________"))),
+      heading("Daily general knowledge"), el("h3", {}, knowledge.title), text(knowledge.text),
+      el("p", {}, link(knowledge.url, "Read on Wikipedia"),
+        knowledge.excerpt ? " · " : "", knowledge.excerpt ? link(wikipediaLicense, "Wikipedia contributors · CC BY-SA 4.0") : ""),
+    ),
+    page(
       heading("Cabinet of curiosities"),
       ...extras(edition).map(([category, story]) => el("div", {},
         el("h3", {}, category), el("p", {}, (story.title ? story.title + ". " : "") + story.text),
+        story.context ? text(story.context) : "",
         story.url ? el("p", {}, link(story.url, story.source)) : "",
       )),
       heading("Answer key"),
@@ -63,7 +95,9 @@ export function browserPrint(container, edition, news, el) {
         el("h3", {}, "Quiz"), list("ol", edition.quiz.map(item => item.answer)),
         el("h3", {}, "Tangled words"), list("ol", edition.words.map(item => item.answer)),
         el("h3", {}, "Logic puzzle"), text(edition.logic[2])),
-      el("div", {}, el("h3", {}, "Sudoku"), sudoku(edition.sudoku.solution, "Sudoku solution"))),
+      el("div", {}, el("h3", {}, "Sudoku"), sudoku(edition.sudoku.solution, "Sudoku solution"),
+        el("h3", {}, "Word Trail"), text(edition.wordTrail),
+        el("h3", {}, "Mini crossword"), text(crossword.clues.map(answerLabel).join(" · ")))),
     ),
   );
 }
@@ -75,7 +109,7 @@ const escaped = {
   "−": "\\ensuremath{-}", "÷": "\\ensuremath{\\div}", "·": "\\textperiodcentered{}",
 };
 const tex = text => String(text).replace(/[\\{}#$%&_^~‘’“”–—−÷·]/g, match => escaped[match]);
-const texURL = url => encodeURI(url).replace(/[{}%#&_]/g, character => "\\" + character);
+const texURL = url => encodeURI(url).replace(/%25([\da-f]{2})/gi, "%$1").replace(/[{}%#&_]/g, character => "\\" + character);
 const href = (url, title) => "\\href{" + texURL(url) + "}{" + tex(title) + "}";
 const section = title => "\\section*{" + tex(title) + "}";
 const subsection = title => "\\subsection*{" + tex(title) + "}";
@@ -117,14 +151,30 @@ function latexSudoku(grid, dimension) {
   ];
 }
 
+function latexCrossword({ cells, columns, rows }) {
+  return [
+    "\\begin{tikzpicture}[x=5.8mm,y=-5.8mm]",
+    ...cells.map((cell, i) => {
+      const x = i % columns;
+      const y = Math.floor(i / columns);
+      if (!cell) return "\\fill[gray!18] " + point(x, y) + " rectangle ++(1,1);";
+      if (cell.number) return "\\node[anchor=north west,inner sep=0.45mm,font=\\tiny] at " + point(x, y) + " {" + cell.number + "};";
+      return "";
+    }),
+    "\\draw[step=5.8mm,gray!85,line width=0.22mm] (0,0) grid (" + columns + "," + rows + ");",
+    "\\end{tikzpicture}",
+  ];
+}
+
 const columns = (left, right) => [
   "\\noindent\\begin{minipage}[t]{.47\\linewidth}\\vspace{0pt}", left,
   "\\end{minipage}\\hfill\\begin{minipage}[t]{.47\\linewidth}\\vspace{0pt}", right,
   "\\end{minipage}\\par",
 ];
 
-export function makeLatex(edition, news) {
+export function makeLatex(edition, news, knowledge = edition.knowledge) {
   const [activity, ...steps] = edition.activity;
+  const { crossword } = edition;
   return put([
     "% Compile with LuaLaTeX. Requires the LaTeX geometry, enumitem, xcolor, hyperref and TikZ packages.",
     "\\documentclass[10pt,a4paper]{article}",
@@ -137,9 +187,9 @@ export function makeLatex(edition, news) {
     "\\setlength{\\parskip}{3pt}",
     "\\raggedbottom",
     "\\emergencystretch=2em",
-    "\\hypersetup{pdftitle={The DanaCletus-3000 | " + tex(edition.label) + "}}",
+    "\\hypersetup{pdftitle={The Danactetus-3000 | " + tex(edition.label) + "}}",
     "\\begin{document}",
-    "{\\color{inkgreen}\\Huge\\bfseries The DanaCletus-3000\\par}",
+    "{\\color{inkgreen}\\Huge\\bfseries The Danactetus-3000\\par}",
     "{\\large Daily Brain Edition \\textperiodcentered{} " + tex(edition.label) + "\\par}",
     "\\smallskip\\hrule",
     section("News desk"),
@@ -172,10 +222,27 @@ export function makeLatex(edition, news) {
     section("Rush Hour"),
     href(rushURL(edition.rush), "Play the daily board on Michael Fogleman's site."),
     "\\newpage",
+    section("Mini crossword"),
+    latexCrossword(crossword),
+    columns(...["Across", "Down"].map(direction => [
+      subsection(direction),
+      crossword.clues.filter(clue => clue.direction === direction).map(clue => tex(clueLabel(clue)) + "\\par"),
+    ])),
+    section("Word Trail"),
+    tex(trailInstructions),
+    latexList("enumerate", Array.from({ length: 7 }, () =>
+      "\\mbox{\\rule{5mm}{.35pt} \\rule{5mm}{.35pt} \\rule{5mm}{.35pt} \\rule{5mm}{.35pt} \\rule{5mm}{.35pt}} \\qquad Clues \\hrulefill")),
+    section("Daily general knowledge"),
+    "{\\bfseries " + tex(knowledge.title) + "}\\par",
+    tex(knowledge.text) + "\\par",
+    href(knowledge.url, "Read on Wikipedia"),
+    knowledge.excerpt ? " \\textperiodcentered{} " + href(wikipediaLicense, "Wikipedia contributors · CC BY-SA 4.0") : "",
+    "\\newpage",
     section("Cabinet of curiosities"),
     extras(edition).map(([label, story]) => [
       subsection(label),
       (story.title ? "\\textbf{" + tex(story.title) + ".} " : "") + tex(story.text),
+      story.context ? "\\par " + tex(story.context) : "",
       story.url ? "\\par " + href(story.url, story.source) : "",
     ]),
     section("Answer key"),
@@ -185,7 +252,9 @@ export function makeLatex(edition, news) {
         subsection("Tangled words"), latexList("enumerate", edition.words.map(item => tex(item.answer))),
         subsection("Logic puzzle"), tex(edition.logic[2]),
       ],
-      [subsection("Sudoku"), latexSudoku(edition.sudoku.solution, 5)],
+      [subsection("Sudoku"), latexSudoku(edition.sudoku.solution, 5),
+        subsection("Word Trail"), tex(edition.wordTrail),
+        subsection("Mini crossword"), tex(crossword.clues.map(answerLabel).join(" · "))],
     ),
     "\\end{document}",
     "",
