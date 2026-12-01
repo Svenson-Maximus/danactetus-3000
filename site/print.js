@@ -162,7 +162,7 @@ function latexCrossword({ cells, columns, rows }) {
       return "";
     }),
     "\\draw[step=5.8mm,gray!85,line width=0.22mm] (0,0) grid (" + columns + "," + rows + ");",
-    "\\end{tikzpicture}",
+    "\\end{tikzpicture}\\par",
   ];
 }
 
