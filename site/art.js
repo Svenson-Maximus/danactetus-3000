@@ -5,6 +5,7 @@ function tracedShape(shape) {
   } else {
     for (const [command, ...coords] of shape.path) {
       if (command === "M") trace.moveTo(...coords);
+      if (command === "L") trace.lineTo(...coords);
       if (command === "C") trace.bezierCurveTo(...coords);
       if (command === "Z") trace.closePath();
     }

@@ -2,6 +2,8 @@
 
 A daily notebook for mobile and desktop, inspired by a hand-lettered design. The edition follows the Europe/Madrid calendar. Each date has Easy, Medium and Hard Sudoku grids with separate saved entries. The theme starts with the device preference and the masthead toggle saves a manual choice.
 
+The mini crossword builds a grid from 128 original clues across 16 topics. The daily word search hides eight themed words on a 12×12 grid, using all eight directions. The daily mandala varies its closed shapes, rings and symmetry. These puzzles use the edition date and save progress in the browser.
+
 ## Local preview
 
 Run `npm start` with Node.js and Python on the PATH. Open [the local preview](http://127.0.0.1:8000). The site starts with a dated news snapshot. Run `npm test` and `python -m unittest discover -s scripts -p 'test_*.py'` to check edition generation and news extraction.
@@ -12,7 +14,7 @@ Run `npm start` with Node.js and Python on the PATH. Open [the local preview](ht
 2. Under **Settings → Pages**, select **GitHub Actions** as the publishing source.
 3. Under **Actions → Publish Daily Brain Edition**, click **Run workflow**.
 
-The workflow builds on pushes to `main` and refreshes the issue twice a day on Madrid time. It verifies public access and uses Spanish-language news sources with Creative Commons text licenses. Each story opens its full text in the reader with author, license and original source credits. The workflow also fetches the featured Wikipedia article and its introduction for the daily reading. It retains up to 14 days of news and readings in the Actions cache.
+The workflow builds on pushes to `main` and schedules a refresh every 30 minutes at :07 and :37. News shows publisher timestamps and the feed refresh time in Madrid time. The workflow verifies public access and uses Spanish-language sources with Creative Commons text licenses. Each story opens its full text in the reader with author, license and original source credits. The workflow also fetches the featured Wikipedia article and its introduction for the daily reading. It retains up to 14 days of news and readings in the Actions cache.
 
 Run `npm run edition` to build a deployment with refreshed news and readings. Run `npm run edition -- --offline` to build from the bundled snapshot and cached stories. Both commands write to `dist/`.
 

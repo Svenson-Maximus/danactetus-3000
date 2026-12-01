@@ -4,8 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "21 0,12 * * *"
-      timezone: Europe/Madrid
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions:

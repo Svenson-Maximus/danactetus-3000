@@ -95,12 +95,12 @@ def download(url):
         return contents, response.headers.get_content_charset() or "utf-8", response.geturl()
 
 
-def article_date(value):
+def article_datetime(value):
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         try:
-            return parsedate_to_datetime(value).date()
+            return parsedate_to_datetime(value)
         except (TypeError, ValueError):
             return None
 
@@ -116,9 +116,14 @@ def syndicated_items(contents, feed, edition):
         if entry.tag.split("}")[-1] not in {"item", "entry"}:
             continue
         title = plain(entry.findtext("{*}title", ""))
-        raw_date = next((entry.findtext("{*}" + field) for field in ("pubDate", "published", "date", "updated")
-                         if entry.findtext("{*}" + field)), "")
-        date = article_date(raw_date)
+        stamp = None
+        stamp_kind = None
+        for field in ("pubDate", "published", "date", "updated"):
+            stamp = article_datetime(entry.findtext("{*}" + field, ""))
+            if stamp is not None:
+                stamp_kind = "updated" if field == "updated" else "published"
+                break
+        date = stamp.date() if stamp else None
         raw_url = next((node.get("href") or node.text for node in entry.findall("{*}link")
                         if node.get("rel", "alternate") == "alternate" and (node.get("href") or node.text)), "")
         url = clean_url(raw_url, feed.article_host)
@@ -129,6 +134,8 @@ def syndicated_items(contents, feed, edition):
         creator = plain(entry.findtext("{*}creator"))
         yield {
             "title": title, "date": date.isoformat(), "url": url,
+            "timestamp": stamp.isoformat(timespec="seconds") if stamp.tzinfo else None,
+            "timestampKind": stamp_kind if stamp.tzinfo else None,
             "authors": [name for name in [*names, creator] if name],
             "encoded": entry.findtext("{*}encoded") or "",
         }
@@ -229,6 +236,7 @@ def readable_story(candidate, feed):
         return None
     return {
         "title": candidate["title"], "date": candidate["date"], "url": url, "source": feed.source,
+        "timestamp": candidate.get("timestamp"), "timestampKind": candidate.get("timestampKind"),
         "author": " · ".join(authors), "body": body,
         "license": {"name": feed.license_name, "url": feed.license_url},
     }

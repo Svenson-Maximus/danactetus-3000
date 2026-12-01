@@ -1,6 +1,9 @@
 import { activities, goodNews, history, logic, quizBank, rushBoards, science, wordBank } from "./edition-data.js";
 import { philosophy, shelfArticle } from "./reading.js";
 import { makeCrossword, wordTrailAnswer } from "./word-games.js";
+import { randomFor, shuffle } from "./puzzle-random.js";
+import { makeWordSearch } from "./word-search.js";
+import { legacyMandalaFor, makeMandala } from "./mandala.js";
 
 export const editionZone = "Europe/Madrid";
 const launchDay = "2026-12-01";
@@ -31,23 +34,6 @@ export function shiftDay(key, offset) {
 
 export function formatDay(key) {
   return editionDateFormat.format(new Date(key + "T00:00:00Z"));
-}
-
-function randomFor(seed) {
-  let state = seed | 0;
-  return () => {
-    state = Math.imul(1664525, state) + 1013904223 | 0;
-    return (state >>> 0) / 4294967296;
-  };
-}
-
-function shuffle(items, random) {
-  const result = Array.from(items);
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
 }
 
 const boxOf = (row, column) => 3 * Math.floor(row / 3) + Math.floor(column / 3);
@@ -181,49 +167,12 @@ function sudokuFor(number, level) {
   }
 }
 
-const around = (angle, distance) => [
-  150 + Math.cos(angle) * distance, 150 + Math.sin(angle) * distance,
-];
-
-function petal(angle, inside, outside, spread) {
-  const middle = (inside + outside) / 2;
-  return [
-    ["M", ...around(angle, inside)],
-    ["C", ...around(angle - spread, middle), ...around(angle - spread, outside * 0.96), ...around(angle, outside)],
-    ["C", ...around(angle + spread, outside * 0.96), ...around(angle + spread, middle), ...around(angle, inside)],
-    ["Z"],
-  ];
-}
-
-export function mandalaFor(number) {
-  const count = [8, 10, 12, 9, 11][Math.abs(number) % 5];
-  const phase = ((number % 53) / 53) * Math.PI * 2;
-  const shapes = [
-    { circle: [150, 150, 134] },
-    { circle: [150, 150, 128] },
-  ];
-  for (let i = 0; i < count; i++) {
-    const angle = i * Math.PI * 2 / count + phase;
-    const between = angle + Math.PI / count;
-    shapes.push({
-      path: petal(angle, 74, 124, 2.45 / count),
-    }, {
-      path: petal(between, 72, 110, 1.48 / count),
-    }, {
-      path: petal(between, 30, 70, 2.95 / count),
-    }, {
-      path: petal(angle, 20, 52, 1.55 / count),
-    }, {
-      circle: [...around(between, 118), 3.4],
-    });
-  }
-  shapes.push({ circle: [150, 150, 16] }, { circle: [150, 150, 8] });
-  return shapes;
-}
+const editionNumber = key => Math.round((Date.parse(key) - Date.parse(launchDay)) / dayMs);
+export const savedMandalaFor = key => legacyMandalaFor(editionNumber(key));
 
 export function makeEdition(key) {
   if (!validDay(key)) throw new TypeError("Invalid edition date");
-  const number = Math.round((Date.parse(key) - Date.parse(launchDay)) / dayMs);
+  const number = editionNumber(key);
   const at = (items, offset = 0) => items[((number + offset) % items.length + items.length) % items.length];
   const random = randomFor(number * 65537 + 9371);
   const words = [at(wordBank), at(wordBank, 9), at(wordBank, 20)].map(([answer, clue]) => {
@@ -246,7 +195,8 @@ export function makeEdition(key) {
     words,
     crossword: makeCrossword(number, randomFor(number * 32719 + 2107)),
     wordTrail: wordTrailAnswer(number),
-    mandala: mandalaFor(number),
+    wordSearch: makeWordSearch(number),
+    mandala: makeMandala(number),
     rush: at(rushBoards),
     activity: at(activities),
     philosophy: at(philosophy),

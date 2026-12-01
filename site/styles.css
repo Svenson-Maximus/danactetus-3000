@@ -211,7 +211,8 @@ section[id] { scroll-margin-top: 1.6rem; }
   background: var(--rule);
 }
 .crossword-square, .crossword-block { position: relative; aspect-ratio: 1; min-width: 0; }
-.crossword-block { background: var(--pale-green); }
+.crossword-block { background: #aeb8a1; }
+[data-theme="dark"] .crossword-block { background: #172019; }
 .crossword-square input {
   width: 100%; height: 100%; border: 0; border-radius: 0; padding: 0; text-align: center;
   color: var(--ink); background: var(--cream); font-size: max(16px, 1rem); font-weight: 700; appearance: none;
@@ -246,6 +247,25 @@ section[id] { scroll-margin-top: 1.6rem; }
 .trail-letters { display: flex; gap: .46rem; font: 700 1.22rem var(--serif); }
 .trail-exact { color: var(--green); text-decoration: underline .12em; text-underline-offset: .18em; }
 .trail-clues { display: block; color: var(--muted); font-size: .9rem; margin-top: .25rem; }
+.word-search-card { grid-column: 1 / -1; }
+#word-search-play { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); align-items: start; gap: clamp(.85rem, 3vw, 2rem); }
+.word-search-grid {
+  display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  border: 1px solid var(--rule); border-radius: .65rem; padding: .23rem;
+  background: var(--cream); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.word-search-cell {
+  display: grid; place-items: center; aspect-ratio: 1; min-width: 0; padding: 0;
+  border: 0; border-radius: .2rem; background: transparent; color: var(--ink);
+  font: 700 clamp(1rem, 2vw, 1.24rem)/1 var(--sans); -webkit-touch-callout: none;
+}
+.word-search-cell[data-found] { background: var(--pale-green); color: var(--green); }
+.word-search-cell[data-selected] { background: var(--pale-pink); color: var(--pink); }
+.word-search-cell:focus-visible { outline-offset: -2px; position: relative; z-index: 1; }
+.word-search-count { color: var(--green); font-weight: 700; }
+.word-search-list { display: flex; flex-wrap: wrap; gap: .38rem; margin: .55rem 0 .7rem; padding: 0; list-style: none; }
+.word-search-list li { padding: .2rem .48rem; border: 1px solid var(--rule); border-radius: .4rem; font-size: .88rem; font-weight: 700; }
+.word-search-list li[data-found] { background: var(--pale-green); color: var(--green); text-decoration: line-through; }
 .move-card { background: #ecf0e0; }
 .move-card ol { margin: 0 0 .6rem; padding-left: 1.3rem; }
 .move-card li { padding-left: .18rem; margin-bottom: .3rem; }
@@ -336,6 +356,7 @@ section[id] { scroll-margin-top: 1.6rem; }
   .choice, .button, .tab { min-height: 44px; }
   #news-list { max-block-size: 19rem; }
   .crossword-clue { min-height: 38px; }
+  #word-search-play { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 355px) {
   #previous span:last-child { display: none; }

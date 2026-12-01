@@ -27,6 +27,17 @@ class HeadlineTest(unittest.TestCase):
         self.assertEqual(items[0]["url"], "https://www.elsaltodiario.com/noticias/una-noticia")
         self.assertEqual(items[0]["date"], "2026-11-30")
         self.assertEqual(items[0]["authors"], ["Redaccion"])
+        self.assertEqual(items[0]["timestamp"], "2026-11-30T14:00:00+00:00")
+        self.assertEqual(items[0]["timestampKind"], "published")
+
+    def test_atom_update_time_is_identified_as_an_update(self):
+        contents = b"""<feed><entry><title>Una noticia</title>
+            <link href="https://www.elsaltodiario.com/noticias/una-noticia"/>
+            <updated>2026-12-01T10:35:12+01:00</updated>
+            </entry></feed>"""
+        [story] = list(module.syndicated_items(contents, module.FEEDS["spain"][0], "2026-12-01"))
+        self.assertEqual(story["timestamp"], "2026-12-01T10:35:12+01:00")
+        self.assertEqual(story["timestampKind"], "updated")
 
     def test_readable_article_preserves_body_and_excludes_embeds(self):
         feed = module.FEEDS["spain"][0]

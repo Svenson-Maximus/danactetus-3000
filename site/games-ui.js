@@ -7,6 +7,7 @@ export function wireCrossword(area, puzzle, { element: el, load, save }) {
   const clueButtons = new Map();
   let active = puzzle.clues[0];
   const label = clue => clue.number + " " + clue.direction;
+  const clueText = clue => clue.clue + " (" + clue.cells.length + ")";
   const activeText = el("p", { class: "crossword-active", "aria-live": "polite" });
   const result = el("p", { class: "status", role: "status" });
   const grid = el("div", { class: "crossword-grid", role: "group", "aria-label": "Crossword squares" });
@@ -23,7 +24,7 @@ export function wireCrossword(area, puzzle, { element: el, load, save }) {
     active = clue;
     for (const [i, input] of inputs) input.toggleAttribute("data-active", clue.cells.includes(i));
     for (const [entry, button] of clueButtons) button.setAttribute("aria-pressed", String(entry === clue));
-    activeText.textContent = label(clue) + " · " + clue.clue;
+    activeText.textContent = label(clue) + " · " + clueText(clue);
   }
 
   function focusCell(i, direction = active.direction) {
@@ -88,7 +89,7 @@ export function wireCrossword(area, puzzle, { element: el, load, save }) {
     el("h4", {}, direction),
     el("ol", {}, ...puzzle.clues.filter(clue => clue.direction === direction).map(clue => {
       const button = el("button", { type: "button", class: "crossword-clue", "aria-pressed": "false" },
-        el("b", {}, String(clue.number)), clue.clue);
+        el("b", {}, String(clue.number)), clueText(clue));
       button.onclick = () => {
         focusCell(clue.cells.find(i => !inputs.get(i).value) ?? clue.cells[0], direction);
       };

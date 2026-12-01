@@ -1,7 +1,8 @@
-import { editionZone, formatDay, makeEdition, rushURL, shiftDay, todayKey, validDay } from "./edition.js";
+import { editionZone, formatDay, makeEdition, rushURL, savedMandalaFor, shiftDay, todayKey, validDay } from "./edition.js";
 import { drawVine, mandalaPainter } from "./art.js";
 import { featuredArticle, wikipediaIntro, wikipediaLicense } from "./reading.js";
 import { wireCrossword, wireWordTrail } from "./games-ui.js";
+import { wireWordSearch } from "./word-search-ui.js";
 
 const $ = selector => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -12,6 +13,13 @@ const edition = makeEdition(historical ? requested : today);
 let news = null;
 let knowledge = edition.knowledge;
 let region = "spain";
+let lastNewsRequest = 0;
+let newsTimer;
+const newsInterval = 30 * 60 * 1000;
+const newsClock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: editionZone, year: "numeric", month: "short", day: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short",
+});
 
 function element(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -41,14 +49,21 @@ function saveProgress(name, value) {
   }
 }
 
-function renderNews() {
+function storyTimestamp(story) {
+  const timestamp = Date.parse(story.timestamp);
+  if (!Number.isFinite(timestamp)) return formatDay(story.date);
+  const label = story.timestampKind === "updated" ? "Updated " : "Published ";
+  return label + newsClock.format(timestamp);
+}
+
+function renderNews(resetScroll = false) {
   const content = $("#news-list");
+  const scrollTop = resetScroll ? 0 : content.scrollTop;
   const updated = $("#news-updated");
   const count = $("#news-count");
   const section = news?.regions?.[region];
   const items = (section?.items ?? []).filter(story => story.body?.length && story.license && story.source);
   content.setAttribute("aria-label", region === "spain" ? "Spain news" : "World news");
-  content.scrollTop = 0;
   updated.textContent = "";
   count.textContent = "";
   if (!items.length) {
@@ -62,16 +77,16 @@ function renderNews() {
     }, story.title);
     open.onclick = () => showReader({ ...story, language: "es" });
     return element("li", { class: "story" }, open, element("div", { class: "story-meta" },
-      element("strong", {}, story.source), element("time", { datetime: story.date }, formatDay(story.date))));
+      element("strong", {}, story.source),
+      element("time", { datetime: story.timestamp ?? story.date }, storyTimestamp(story))));
   });
   content.replaceChildren(element("ul", { class: "news-items" }, ...stories));
+  content.scrollTop = scrollTop;
   const sources = new Set(items.map(item => item.source)).size;
   count.textContent = items.length + (items.length === 1 ? " story" : " stories") +
     " · " + sources + (sources === 1 ? " source" : " sources");
   if (section.fetchedAt) {
-    const refreshed = new Intl.DateTimeFormat("en-GB", { timeZone: editionZone, dateStyle: "medium", timeStyle: "short" })
-      .format(new Date(section.fetchedAt));
-    updated.textContent = "Updated " + refreshed + " Madrid time";
+    updated.textContent = "Feed refreshed " + newsClock.format(new Date(section.fetchedAt));
   } else {
     updated.textContent = "Bulletin · " + formatDay(section.key ?? news.key);
   }
@@ -96,8 +111,8 @@ function showReader(story) {
   author.textContent = story.author ?? "";
   const time = $("#reader-date");
   time.hidden = !story.date;
-  time.dateTime = story.date ?? "";
-  time.textContent = story.date ? formatDay(story.date) : "";
+  time.dateTime = story.timestamp ?? story.date ?? "";
+  time.textContent = story.date ? storyTimestamp(story) : "";
   $("#reader-original").href = story.url;
   const license = $("#reader-license");
   license.href = story.license.url;
@@ -108,9 +123,9 @@ function showReader(story) {
   reader.querySelector(".reader-scroll").scrollTop = 0;
 }
 
-async function loadJson(path) {
+async function loadJson(path, options) {
   try {
-    const result = await fetch(path);
+    const result = await fetch(path, options);
     if (result.ok) return await result.json();
   } catch {
     return null;
@@ -119,14 +134,33 @@ async function loadJson(path) {
 }
 
 async function loadNews() {
-  const current = await loadJson(historical ? "news/" + edition.key + ".json" : "news.json");
+  lastNewsRequest = Date.now();
+  if (!historical) {
+    clearTimeout(newsTimer);
+    newsTimer = setTimeout(refreshNews, newsInterval);
+  }
+  const current = await loadJson(historical ? "news/" + edition.key + ".json" : "news.json", { cache: "no-cache" });
   if (historical && current?.key !== edition.key) {
     const fallback = await loadJson("news.json");
     news = fallback?.key === edition.key ? fallback : null;
   } else {
+    if (!current && news) return;
+    if (news && current?.key === news.key &&
+        ["spain", "world"].every(key => current.regions?.[key]?.fetchedAt === news.regions?.[key]?.fetchedAt)) return;
     news = current;
   }
   renderNews();
+}
+
+function refreshNews() {
+  if (document.hidden || reader.open) return;
+  const remaining = newsInterval - (Date.now() - lastNewsRequest);
+  if (remaining <= 0) {
+    loadNews();
+  } else {
+    clearTimeout(newsTimer);
+    newsTimer = setTimeout(refreshNews, remaining);
+  }
 }
 
 async function loadKnowledge() {
@@ -273,8 +307,13 @@ function wireMandala() {
     ["Sky", "#a9c8d8"], ["Peach", "#efb997"], ["Erase colour", "#fffefa"],
   ];
   let selected = 0;
-  let colours = readProgress("mandala", {});
-  const painter = mandalaPainter(canvas, edition.mandala, "#465043");
+  const saved = readProgress("mandala-v2", null);
+  const previous = saved === null ? readProgress("mandala", {}) : {};
+  const hasLegacyColours = Object.keys(previous).length > 0;
+  const progressKey = hasLegacyColours ? "mandala" : "mandala-v2";
+  let colours = hasLegacyColours ? previous : saved ?? {};
+  const shapes = hasLegacyColours ? savedMandalaFor(edition.key) : edition.mandala;
+  const painter = mandalaPainter(canvas, shapes, "#465043");
   const swatches = tools.map(([name, colour], i) => {
     const swatch = element("button", {
       type: "button", class: "swatch", "aria-pressed": String(i === 0),
@@ -294,12 +333,12 @@ function wireMandala() {
     if (shape === -1) return;
     colours[shape] = tools[selected][1];
     painter.paint(colours);
-    saveProgress("mandala", colours);
+    saveProgress(progressKey, colours);
   };
   $("#mandala-reset").onclick = () => {
     colours = {};
     painter.paint();
-    saveProgress("mandala", colours);
+    saveProgress(progressKey, colours);
   };
   painter.paint(colours);
 }
@@ -453,7 +492,7 @@ document.querySelectorAll(".tab").forEach(tab => {
   tab.onclick = () => {
     region = tab.dataset.region;
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", String(t === tab)));
-    renderNews();
+    renderNews(true);
   };
 });
 reader.onclick = event => {
@@ -490,6 +529,8 @@ wireWords();
 const progress = { element, load: readProgress, save: saveProgress };
 wireCrossword($("#crossword-play"), edition.crossword, progress);
 wireWordTrail($("#trail-play"), edition.wordTrail, progress);
+$("#word-search-theme").textContent = edition.wordSearch.theme;
+wireWordSearch($("#word-search-play"), edition.wordSearch, progress);
 wireTimer();
 renderCuriosities();
 renderKnowledge();
@@ -501,7 +542,11 @@ if (!historical) {
     if (todayKey() !== today) location.reload();
   };
   setInterval(refreshDate, 45000);
+  reader.addEventListener("close", refreshNews);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshDate();
+    if (!document.hidden) {
+      refreshDate();
+      refreshNews();
+    }
   });
 }
