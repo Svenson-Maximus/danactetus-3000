@@ -2,102 +2,222 @@
   "key": "2026-12-01",
   "regions": {
     "spain": {
-      "fetchedAt": "2026-11-30T23:59:35+00:00",
+      "fetchedAt": "2026-12-01T00:24:16+00:00",
       "items": [
         {
           "title": "Sánchez dimite como secretario general del PSOE tras su derrota electoral del 29N: \"España sabrá encontrar el camino del progreso\"",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/sanchez-dimite-tras-su-derrota-psoe-estara-dirigido-por-gestora-hasta-elecciones-autonomicas-municipales-mayo/17337035.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/sanchez-dimite-tras-su-derrota-psoe-estara-dirigido-por-gestora-hasta-elecciones-autonomicas-municipales-mayo/17337035.shtml",
+          "source": "RTVE Noticias",
+          "summary": "Deja todos sus cargos y no recogerá el acta de diputado."
+        },
+        {
+          "title": "Sánchez dimite como secretario general, no recogerá el acta y el PSOE estará dirigido por una comisión gestora",
+          "date": "2026-11-30",
+          "url": "https://www.europapress.es/nacional/noticia-sanchez-dimite-psoe-estara-dirigido-comision-gestora-20261130114053.html",
+          "source": "Europa Press",
+          "summary": "El presidente del Gobierno en funciones, Pedro Sánchez, ha dimitido este lunes como secretario general del PSOE, y una gestora quedará al frente del partido…"
+        },
+        {
+          "title": "¿Puede la mirada ayudarnos a detectar antes el autismo?",
+          "date": "2026-11-30",
+          "url": "https://theconversation.com/puede-la-mirada-ayudarnos-a-detectar-antes-el-autismo-295363",
+          "source": "The Conversation España",
+          "summary": "La tecnología de seguimiento ocular permite estudiar la mirada mientras un niño juega, se mueve e interactúa con otras personas para identificar de forma temprana…"
         },
         {
           "title": "Felipe González califica de \"lógica\" y \"coherente\" la dimisión de Sánchez y confía en \"recuperar\" el PSOE",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/felipe-gonzalez-califica-logica-coherente-dimision-sanchez/17338325.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/felipe-gonzalez-califica-logica-coherente-dimision-sanchez/17338325.shtml",
+          "source": "RTVE Noticias",
+          "summary": "El exmandatario, que gobernó 13 años, votó en blanco en las elecciones del 29N."
+        },
+        {
+          "title": "El PSOE baraja celebrar un Comité Federal este sábado para elegir a la nueva gestora",
+          "date": "2026-11-30",
+          "url": "https://www.europapress.es/nacional/noticia-psoe-baraja-celebrar-comite-federal-sabado-elegir-nueva-gestora-20261130131809.html",
+          "source": "Europa Press",
+          "summary": "El PSOE celebrará previsiblemente este sábado un Comité Federal para elegir a la nueva comisión gestora que tomará el relevo en la dirección del partido…"
+        },
+        {
+          "title": "Los márgenes récord de las refinerías no traerán más refinerías: el gasóleo seguirá caro en 2027",
+          "date": "2026-11-30",
+          "url": "https://theconversation.com/los-margenes-record-de-las-refinerias-no-traeran-mas-refinerias-el-gasoleo-seguira-caro-en-2027-296992",
+          "source": "The Conversation España",
+          "summary": "Los márgenes de refino del gasóleo se han cuadruplicado, pero casi nadie construye refinerías."
         },
         {
           "title": "Detenido en Colombia el principal acusado por un pique mortal en la M-30 de Madrid, huido durante el juicio",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/detenido-colombia-fugitivo-pique-mortal-m-30/17338206.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/detenido-colombia-fugitivo-pique-mortal-m-30/17338206.shtml",
+          "source": "RTVE Noticias",
+          "summary": "Los agentes le han arrestado en la localidad de Pereira, donde vivía bajo una identidad falsa."
+        },
+        {
+          "title": "Elecciones generales 2026, en directo: Pedro Sánchez dimite como líder del PSOE tras la victoria de Feijóo",
+          "date": "2026-11-30",
+          "url": "https://www.europapress.es/nacional/noticia-resultados-elecciones-generales-2026-directo-feijoo-gana-29n-ultima-hora-reacciones-20261130082111.html",
+          "source": "Europa Press",
+          "summary": "El presidente de la Generalitat y primer secretario del PSC, Salvador Illa, no prevé postularse para suceder a Pedro Sánchez como secretario general del PSOE…"
+        },
+        {
+          "title": "El reto de refrigerar los centros de datos que alimentan a la inteligencia artificial",
+          "date": "2026-11-30",
+          "url": "https://theconversation.com/el-reto-de-refrigerar-los-centros-de-datos-que-alimentan-a-la-inteligencia-artificial-296422",
+          "source": "The Conversation España",
+          "summary": "El 40 % de la energía consumida por un centro de datos se destina a la refrigeración de los equipos."
         },
         {
           "title": "Bruselas aprueba el séptimo y último pago de los fondos europeos a España, por valor de casi 25.900 millones",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/ue-aprueba-ultimo-pago-fondos-europeos-espana/17338101.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/ue-aprueba-ultimo-pago-fondos-europeos-espana/17338101.shtml",
+          "source": "RTVE Noticias",
+          "summary": "La Comisión valida 141 de los 148 compromisos y da dos meses a España para alegar por los objetivos incumplidos."
+        },
+        {
+          "title": "Feijóo asegura, tras la dimisión de Sánchez, que \"solo cabe el respeto\": \"España pasa página\"",
+          "date": "2026-11-30",
+          "url": "https://www.europapress.es/nacional/noticia-feijoo-asegura-dimision-sanchez-solo-cabe-respeto-espana-pasa-pagina-20261130130722.html",
+          "source": "Europa Press",
+          "summary": "El líder del Partido Popular, Alberto Núñez Feijóo, ha asegurado este lunes, tras la dimisión de Pedro Sánchez, que \"solo cabe el respeto\" y ha…"
+        },
+        {
+          "title": "Astronomía milimétrica: lo que observamos en el universo más frío desde el desierto de Atacama",
+          "date": "2026-11-30",
+          "url": "https://theconversation.com/astronomia-milimetrica-lo-que-observamos-en-el-universo-mas-frio-desde-el-desierto-de-atacama-295780",
+          "source": "The Conversation España",
+          "summary": "A 5 100 metros de altitud, en el desierto de Atacama, el observatorio APEX explora el universo más frío y distante."
         },
         {
           "title": "Llegan más de 200 personas en tres cayucos a El Hierro en el cierre de un noviembre de récord para la isla",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/llega-hierro-cayuco-80-personas-noviembre-record/17337910.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/llega-hierro-cayuco-80-personas-noviembre-record/17337910.shtml",
+          "source": "RTVE Noticias",
+          "summary": "La isla abre un nuevo centro de acogida por la saturación de los otros tres espacios."
         },
         {
-          "title": "Europa pierde un nuevo Gobierno socialdemócrata tras la derrota de Sánchez e intensifica su giro a la derecha",
+          "title": "Abascal evita despejar si Vox entrará en un gobierno con el PP pero promete que harán valer sus votos",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/europa-pierde-gobierno-socialdemocrata-sanchez/17337699.shtml"
+          "url": "https://www.europapress.es/nacional/noticia-abascal-evita-despejar-si-vox-entrara-gobierno-pp-promete-haran-valer-votos-20261130130909.html",
+          "source": "Europa Press",
+          "summary": "El líder de Vox, Santiago Abascal, ha rehusado este lunes abordar si su formación entrará en un gobierno de coalición con el PP o se…"
         },
         {
-          "title": "El conservador Ulf Kristersson es reelegido primer ministro de Suecia por el Parlamento del país",
+          "title": "Por qué los refugios climáticos marinos son fundamentales para proteger los océanos del mundo",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/conservador-ulf-kristersson-reelegido-primer-ministro-suecia-parlamento/17337104.shtml"
-        },
-        {
-          "title": "PP y Vox alcanzan tras el 29N una de las mayores cuotas de poder político en la democracia",
-          "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/pp-vox-alcanzan-mayores-cuotas-poder-politico-democracia/17337171.shtml"
-        },
-        {
-          "title": "Abascal se emplaza a hablar con Feijóo \"más adelante\" y advierte: \"Los españoles primero\"",
-          "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/abascal-se-emplaza-a-hablar-con-feijoo-mas-adelante-advierte-espanoles-primero/17337099.shtml"
+          "url": "https://theconversation.com/por-que-los-refugios-climaticos-marinos-son-fundamentales-para-proteger-los-oceanos-del-mundo-284591",
+          "source": "The Conversation España",
+          "summary": "Algunas áreas del océano amortiguan mejor efectos del cambio climático como el calentamiento, la acidificación, la subida del nivel del mar y la intensificación de…"
         }
       ]
     },
     "world": {
-      "fetchedAt": "2026-11-30T23:59:36+00:00",
+      "fetchedAt": "2026-12-01T00:24:16+00:00",
       "items": [
         {
           "title": "El tribunal de apelación confirma la condena de cinco años a Sarkozy por la financiación de su campaña electoral",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/nicolas-sarkozy-condenado-firme-por-conspiracion-trama-financiacion-libia-su-campana-electoral/17337427.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/nicolas-sarkozy-condenado-firme-por-conspiracion-trama-financiacion-libia-su-campana-electoral/17337427.shtml",
+          "source": "RTVE Noticias",
+          "summary": "El tribunal le condena por conspiración, pero le absuelve del cargo de corrupción por su inmunidad. El juez descarta enviarle de nuevo a prisión."
+        },
+        {
+          "title": "Vox pisa fuerte: qué puede cambiar para los inmigrantes latinoamericanos en España",
+          "date": "2026-11-30",
+          "url": "https://www.dw.com/es/vox-pisa-fuerte-qu%C3%A9-puede-cambiar-para-los-inmigrantes-latinoamericanos-en-espa%C3%B1a/a-80101180",
+          "source": "DW Español",
+          "summary": "Tras el avance de Vox en las elecciones del 29N, la política hacia los inmigrantes latinoamericanos podría endurecerse. Expertos analizan la situación."
+        },
+        {
+          "title": "Ébola en la República Democrática del Congo: se supera la barrera de los 6000 muertos",
+          "date": "2026-11-30",
+          "url": "https://news.un.org/es/story/2026/11/1542225",
+          "source": "Noticias ONU",
+          "summary": "Nunca había sido tan letal. Medio año después de declararse la epidemia, el ébola en el país africano deja más 12.254 casos, casi el doble…"
         },
         {
           "title": "Detenido en Colombia el principal acusado por un pique mortal en la M-30 de Madrid, huido durante el juicio",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/detenido-colombia-fugitivo-pique-mortal-m-30/17338206.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/detenido-colombia-fugitivo-pique-mortal-m-30/17338206.shtml",
+          "source": "RTVE Noticias",
+          "summary": "Los agentes le han arrestado en la localidad de Pereira, donde vivía bajo una identidad falsa."
+        },
+        {
+          "title": "Estonia cierra su frontera con Rusia en medio de crecientes tensiones",
+          "date": "2026-11-30",
+          "url": "https://www.dw.com/es/estonia-cierra-su-frontera-con-rusia-en-medio-de-crecientes-tensiones/a-80101471",
+          "source": "DW Español",
+          "summary": "Un intento frustrado de incendio a principios de noviembre contra una fábrica de drones cerca de la capital Tallin llevó a Estonia a ordenar el…"
+        },
+        {
+          "title": "Los criminales sacan partido a la IA y otras tecnologías para alimentar la trata y la explotación de personas",
+          "date": "2026-11-30",
+          "url": "https://news.un.org/es/story/2026/11/1542224",
+          "source": "Noticias ONU",
+          "summary": "La trata de personas ya no comienza en la calle, sino en una pantalla."
         },
         {
           "title": "Europa pierde un nuevo Gobierno socialdemócrata tras la derrota de Sánchez e intensifica su giro a la derecha",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/europa-pierde-gobierno-socialdemocrata-sanchez/17337699.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/europa-pierde-gobierno-socialdemocrata-sanchez/17337699.shtml",
+          "source": "RTVE Noticias",
+          "summary": "Dinamarca, Malta y Lituania son los únicos líderes de centroizquierda de la región."
+        },
+        {
+          "title": "Ámbar: el negocio milenario que enfrenta las consecuencias de la guerra",
+          "date": "2026-11-30",
+          "url": "https://www.dw.com/es/%C3%A1mbar-el-negocio-milenario-que-enfrenta-las-consecuencias-de-la-guerra/a-80101441",
+          "source": "DW Español",
+          "summary": "Tras las sanciones de la Unión Europea al ámbar ruso, los fabricantes polacos buscan nuevos proveedores y afrontan el desafío de verificar el origen de…"
+        },
+        {
+          "title": "Rechazan la petición de Argentina de detener las perforaciones petroleras frente a las islas Malvinas",
+          "date": "2026-11-28",
+          "url": "https://news.un.org/es/story/2026/11/1542221",
+          "source": "Noticias ONU",
+          "summary": "El Tribunal del Derecho del Mar rechaza la solicitud de paralizar el proyecto petrolero Sea Lion, al norte de las Malvinas, al considerar que el…"
         },
         {
           "title": "Ana Peyró Llopis, primera jueza española elegida en la Corte Penal Internacional",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/ana-peyro-llopis-primera-jueza-espanola-cpi/17338074.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/ana-peyro-llopis-primera-jueza-espanola-cpi/17338074.shtml",
+          "source": "RTVE Noticias",
+          "summary": "Actualmente ocupa el cargo de asesora jurídica en la Oficina de Asuntos Jurídicos de la ONU."
+        },
+        {
+          "title": "Alberto Núñez Feijóo: el rostro del giro a la derecha en España",
+          "date": "2026-11-30",
+          "url": "https://www.dw.com/es/alberto-n%C3%BA%C3%B1ez-feij%C3%B3o-el-rostro-del-giro-a-la-derecha-en-espa%C3%B1a/a-80101485",
+          "source": "DW Español",
+          "summary": "Alberto Núñez Feijóo se perfila como nuevo presidente del Gobierno español, pero deberá entenderse con la ultraderecha de Vox."
+        },
+        {
+          "title": "Corredor Seco, recortes y refugiadas, Costa Rica, España... Las noticias del viernes",
+          "date": "2026-11-27",
+          "url": "https://news.un.org/es/story/2026/11/1542220",
+          "source": "Noticias ONU",
+          "summary": "El Corredor Seco de América Central entra en la lista de focos de hambre por El Niño."
         },
         {
           "title": "Meloni y Merz piden \"prudencia\" para evitar que la guerra de Ucrania se extienda a otras zonas, como el Mediterráneo",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/meloni-merz-prudencia-evitar-guerra-ucrania-extienda/17337994.shtml"
+          "url": "https://www.rtve.es/noticias/20261130/meloni-merz-prudencia-evitar-guerra-ucrania-extienda/17337994.shtml",
+          "source": "RTVE Noticias",
+          "summary": "En las últimas semanas se han registrado incidentes lejos del escenario habitual del conflicto. Entre otros, Ucrania reivindicó dos ataques a embarcaciones rusas en Libia."
         },
         {
-          "title": "Trump dice que Israel no debería volver a atacar Irán hasta que tenga un nuevo Gobierno",
+          "title": "Alemania: ¿se acaba el aislamiento político de la ultraderecha?",
           "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/trump-israel-no-deberia-atacar-iran-nuevo-gobierno/17337268.shtml"
+          "url": "https://www.dw.com/es/alemania-se-acaba-el-aislamiento-pol%C3%ADtico-de-la-ultraderecha/a-80100675",
+          "source": "DW Español",
+          "summary": "El partido BSW nunca ha tenido reparos en acercarse a la ultraderechista AfD. Ahora, también los liberales del FDP dan por fracasado el cordón sanitario."
         },
         {
-          "title": "Rusia lamenta la decisión de Estonia de cerrar la frontera común: \"La gente sufrirá las consecuencias\"",
-          "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/rusia-lamenta-decision-estonia-cerrar-frontera-comun-gente-sufrira-consecuencias/17337173.shtml"
-        },
-        {
-          "title": "Así reflejan los medios internacionales el resultado del 29N: con Vox en el centro de la gobernabilidad de Feijóo",
-          "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/asi-reflejan-medios-internacionales-resultado-29n-vox-centro-giro-politico-historico/17336565.shtml"
-        },
-        {
-          "title": "Duterte se declara \"no culpable\" ante la CPI de crímenes contra la humanidad por su guerra contra las drogas en Filipinas",
-          "date": "2026-11-30",
-          "url": "https://www.rtve.es/noticias/20261130/rodrigo-duterte-banquillo-cpi-crimenes-humanidad-guerra-drogas-filipinas/17332551.shtml"
+          "title": "El Corredor Seco de América Central entra en la lista de focos de hambre por El Niño",
+          "date": "2026-11-27",
+          "url": "https://news.un.org/es/story/2026/11/1542219",
+          "source": "Noticias ONU",
+          "summary": "El fenómeno de El Niño ha situado al Corredor Seco de América Central y a África austral entre los nuevos focos de hambre del mundo."
         }
       ]
     }

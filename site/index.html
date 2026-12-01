@@ -25,17 +25,7 @@
         <a href="#move">Movement</a>
         <a href="#curiosities">Curiosities</a>
       </nav>
-      <div class="header-actions">
-        <button id="theme-toggle" class="button theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><span aria-hidden="true">☾</span></button>
-        <details class="print-menu">
-          <summary class="button"><span aria-hidden="true">⎙</span> Print edition</summary>
-          <div class="print-options">
-            <button type="button" id="print-now">Print in browser</button>
-            <a id="pdf-link" hidden download>Download PDF</a>
-            <button type="button" id="tex-link">Download LaTeX source</button>
-          </div>
-        </details>
-      </div>
+      <button id="theme-toggle" class="button theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><span aria-hidden="true">☾</span></button>
     </header>
 
     <main id="main">
@@ -61,7 +51,7 @@
               <span class="seal seal-green" aria-hidden="true">◎</span>
               <div><p class="kicker">The bulletin</p><h2 id="news-title">News desk</h2></div>
             </div>
-            <span class="note-label"><span aria-hidden="true">✦</span> Ad-free headlines</span>
+            <span class="note-label"><span aria-hidden="true">✦</span> Ad-free reader</span>
           </div>
           <div class="news-tabs" role="group" aria-label="News region">
             <button type="button" class="tab" data-region="spain" aria-pressed="true">Spain</button>
@@ -71,8 +61,7 @@
             <p class="quiet">Fetching headlines…</p>
           </div>
           <div class="news-footer">
-            <a id="news-source" href="https://www.rtve.es/noticias/" target="_blank" rel="noopener noreferrer">RTVE Noticias</a>
-            <span id="news-updated"></span>
+            <span id="news-count"></span><span id="news-updated"></span>
           </div>
         </section>
 
@@ -99,9 +88,13 @@
                 <span class="seal seal-green" aria-hidden="true">▦</span>
                 <div><p class="kicker">Number puzzle</p><h3 id="sudoku-title">Sudoku</h3></div>
               </div>
-              <span id="difficulty" class="note-label"></span>
             </div>
             <p class="card-intro">Fill in 1–9 once per row, column and box.</p>
+            <div class="sudoku-levels" role="group" aria-label="Sudoku difficulty">
+              <button type="button" class="button" data-sudoku-level="Easy" aria-pressed="false">Easy</button>
+              <button type="button" class="button" data-sudoku-level="Medium" aria-pressed="false">Medium</button>
+              <button type="button" class="button" data-sudoku-level="Hard" aria-pressed="false">Hard</button>
+            </div>
             <div id="sudoku-grid" class="sudoku" role="group" aria-label="Sudoku grid"></div>
             <div class="controls">
               <button class="button button-green" id="sudoku-check" type="button">Check grid</button>
@@ -118,7 +111,7 @@
               </div>
             </div>
             <p class="card-intro" id="mandala-help">Pick a colour and tap any shape to fill it.</p>
-            <canvas id="mandala" width="600" height="600" aria-describedby="mandala-help" aria-label="Daily mandala">The mandala is also available in the print edition.</canvas>
+            <canvas id="mandala" width="600" height="600" aria-describedby="mandala-help" aria-label="Daily mandala"></canvas>
             <div class="controls mandala-controls">
               <div class="palette" id="palette" role="group" aria-label="Mandala colours"></div>
               <button class="button" id="mandala-reset" type="button">Clear colours</button>
@@ -197,6 +190,19 @@
     <footer class="footer"><span class="flower" aria-hidden="true">✿</span><p>The Danactetus-3000 <span>·</span> Daily Brain Edition</p><a href="#main">Back to top</a></footer>
     <noscript><p class="quiet">This edition needs JavaScript to load its daily content.</p></noscript>
   </div>
-  <article id="paper-copy" aria-label="Printable edition"></article>
+  <dialog id="news-reader" aria-labelledby="reader-title">
+    <article class="reader-article">
+      <div class="reader-top">
+        <p id="reader-source" class="kicker"></p>
+        <form method="dialog"><button class="button" type="submit" autofocus>Close</button></form>
+      </div>
+      <div lang="es">
+        <h2 id="reader-title"></h2>
+        <time id="reader-date"></time>
+        <p id="reader-summary"></p>
+      </div>
+      <a id="reader-original" class="button" target="_blank" rel="noopener noreferrer">Read full article at source</a>
+    </article>
+  </dialog>
 </body>
 </html>

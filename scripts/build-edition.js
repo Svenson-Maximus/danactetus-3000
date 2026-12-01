@@ -3,7 +3,6 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync,
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { makeEdition, shiftDay, todayKey, validDay } from "../site/edition.js";
-import { makeLatex } from "../site/print.js";
 import { featuredArticle } from "../site/reading.js";
 
 const { values } = parseArgs({
@@ -11,7 +10,6 @@ const { values } = parseArgs({
     date: { type: "string", default: todayKey() },
     out: { type: "string", default: "dist" },
     offline: { type: "boolean" },
-    "source-only": { type: "boolean" },
   },
 });
 const day = values.date;
@@ -19,20 +17,19 @@ if (!validDay(day)) throw new Error("Provide an edition date as YYYY-MM-DD.");
 
 const output = resolve(values.out);
 const archive = resolve(".edition-cache");
-const snapshots = join(archive, "news");
-const pdfs = join(archive, "pdf");
+const snapshots = join(archive, "news-reader");
 const readings = join(archive, "knowledge");
 const earliest = shiftDay(day, -13);
 const json = path => existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
 const writeJson = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
 
-function run(program, args, cwd) {
-  const result = spawnSync(program, args, { stdio: "inherit", cwd });
+function run(program, args) {
+  const result = spawnSync(program, args, { stdio: "inherit" });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(program + " failed with exit code " + result.status);
 }
 
-for (const path of [output, snapshots, pdfs, readings]) mkdirSync(path, { recursive: true });
+for (const path of [output, snapshots, readings]) mkdirSync(path, { recursive: true });
 cpSync("site", output, { recursive: true });
 const initial = json("site/news.json");
 const initialSnapshot = join(snapshots, initial.key + ".json");
@@ -51,10 +48,8 @@ for (const file of readdirSync(snapshots).sort()) {
 }
 
 const newsOutput = join(output, "news");
-const printOutput = join(output, "print");
 const readingOutput = join(output, "knowledge");
 mkdirSync(newsOutput, { recursive: true });
-mkdirSync(printOutput, { recursive: true });
 mkdirSync(readingOutput, { recursive: true });
 writeJson(join(output, "news.json"), bulletin);
 for (const file of readdirSync(snapshots)) {
@@ -82,23 +77,3 @@ for (const file of readdirSync(readings)) {
   if (key >= earliest && key <= day) copyFileSync(join(readings, file), join(readingOutput, file));
 }
 writeJson(join(readingOutput, day + ".json"), reading);
-writeFileSync(join(printOutput, day + ".tex"), makeLatex(edition, bulletin, reading), "utf8");
-if (!values["source-only"]) {
-  run("lualatex", ["-interaction=nonstopmode", "-halt-on-error", "-output-directory=" + pdfs, day + ".tex"], printOutput);
-  for (const extension of [".aux", ".log", ".out"]) {
-    const intermediate = join(pdfs, day + extension);
-    if (existsSync(intermediate)) unlinkSync(intermediate);
-  }
-}
-
-const available = [];
-for (const file of readdirSync(pdfs)) {
-  const key = file.slice(0, -4);
-  if (!file.endsWith(".pdf") || !validDay(key)) continue;
-  if (!values.offline && key < earliest) unlinkSync(join(pdfs, file));
-  if (key >= earliest && key <= day) {
-    copyFileSync(join(pdfs, file), join(printOutput, file));
-    available.push(key);
-  }
-}
-writeJson(join(printOutput, "index.json"), available.sort());

@@ -27,23 +27,17 @@ jobs:
           node-version: "24"
       - uses: actions/cache@v5
         with:
-          path: .edition-cache
-          key: edition-archive-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: edition-archive-v1-
+          path: |
+            .edition-cache/news-reader
+            .edition-cache/knowledge
+          key: reader-archive-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: reader-archive-v2-
       - name: Check edition and fetcher
         run: |
           npm test
           python -m unittest discover -s scripts -p 'test_*.py'
-      - name: Install LuaLaTeX
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install --no-install-recommends texlive-luatex texlive-latex-extra texlive-pictures lmodern poppler-utils
-      - name: Refresh headlines and compile the print edition
-        run: |
-          day="$(TZ=Europe/Madrid date +%F)"
-          npm run edition -- --date "$day"
-          pdf="dist/print/$day.pdf"
-          test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 4
+      - name: Refresh news and the featured article
+        run: npm run edition
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

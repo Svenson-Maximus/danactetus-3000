@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import { makeEdition, rushURL, shiftDay, solutionCount, todayKey, validDay } from "../site/edition.js";
-import { makeLatex } from "../site/print.js";
+import { difficultyOf, makeEdition, rushURL, shiftDay, solutionCount, sudokuLevels, todayKey, validDay } from "../site/edition.js";
 import { trailFeedback } from "../site/word-games.js";
 
 const opening = "2026-12-01";
@@ -20,13 +18,17 @@ test("a year of daily editions is reproducible and has unique, valid Sudoku solu
   for (let offset = 0; offset < 365; offset++) {
     const key = shiftDay(opening, offset);
     const edition = makeEdition(key);
-    const { puzzle, solution, difficulty } = edition.sudoku;
-    assert.ok(["Medium", "Hard"].includes(difficulty));
-    assert.equal(solutionCount(puzzle), 1);
-    assert.equal(solutionCount(solution), 1);
-    assert.ok(puzzle.every((clue, i) => !clue || clue === solution[i]));
-    assert.equal(seen.has(puzzle.join("")), false);
-    seen.add(puzzle.join(""));
+    assert.deepEqual(Object.keys(edition.sudokus), sudokuLevels);
+    for (const level of sudokuLevels) {
+      const { puzzle, solution, difficulty } = edition.sudokus[level];
+      assert.equal(difficulty, level);
+      assert.equal(difficultyOf(puzzle), level);
+      assert.equal(solutionCount(puzzle), 1);
+      assert.equal(solutionCount(solution), 1);
+      assert.ok(puzzle.every((clue, i) => !clue || clue === solution[i]));
+      assert.equal(seen.has(puzzle.join("")), false);
+      seen.add(puzzle.join(""));
+    }
     assert.equal(edition.quiz.length, 5);
     assert.ok(edition.quiz.every(item => new Set(item.choices).size === 4 && item.choices.includes(item.answer)));
     assert.equal(new Set(edition.words.map(word => word.answer)).size, 3);
@@ -88,22 +90,4 @@ test("Word Trail uses each target letter only once for repeated guesses", () => 
     elsewhere: ["E", "E"],
     absent: ["R", "I", "E"],
   });
-});
-
-test("LaTeX includes both news sections, new puzzles, sources and a separate answer page", () => {
-  const news = JSON.parse(readFileSync(new URL("../site/news.json", import.meta.url), "utf8"));
-  const edition = makeEdition(opening);
-  const latex = makeLatex(edition, news);
-  assert.match(latex, /\\documentclass/);
-  assert.match(latex, /Spain .*RTVE/);
-  assert.match(latex, /Sarkozy/);
-  assert.match(latex, /\\section\*\{Mini crossword\}/);
-  assert.match(latex, /\\section\*\{Word Trail\}/);
-  assert.match(latex, /\\section\*\{Daily general knowledge\}/);
-  assert.match(latex, /Philippa Foot/);
-  assert.match(latex, /\\begin\{tikzpicture\}/);
-  assert.match(latex, /\\#ooxCCLDDJEELAAJKooIoJKooIFFooxoHHooo\/18/);
-  assert.equal(latex.match(/\\newpage/g).length, 3);
-  assert.match(latex, /\\newpage[\s\S]*\\section\*\{Answer key\}/);
-  assert.match(latex, /\\end\{document\}/);
 });

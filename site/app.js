@@ -1,6 +1,5 @@
-import { editionZone, feedSources, formatDay, makeEdition, rushURL, shiftDay, todayKey, validDay } from "./edition.js";
+import { editionZone, formatDay, makeEdition, rushURL, shiftDay, todayKey, validDay } from "./edition.js";
 import { drawVine, mandalaPainter } from "./art.js";
-import { browserPrint, makeLatex } from "./print.js";
 import { featuredArticle, wikipediaLicense } from "./reading.js";
 import { wireCrossword, wireWordTrail } from "./games-ui.js";
 
@@ -45,22 +44,30 @@ function saveProgress(name, value) {
 function renderNews() {
   const content = $("#news-list");
   const updated = $("#news-updated");
+  const count = $("#news-count");
   const section = news?.regions?.[region];
-  const items = section?.items;
-  $("#news-source").href = feedSources[region];
-  content.setAttribute("aria-label", region === "spain" ? "Spain headlines" : "World headlines");
+  const items = (section?.items ?? []).filter(story => story.summary && story.source);
+  content.setAttribute("aria-label", region === "spain" ? "Spain news" : "World news");
   content.scrollTop = 0;
   updated.textContent = "";
-  if (!items?.length) {
+  count.textContent = "";
+  if (!items.length) {
     content.replaceChildren(element("p", { class: "quiet" },
-      "Headlines for this edition are unavailable. ", link(feedSources[region], "Read RTVE")));
+      "No readable stories are available for this edition."));
     return;
   }
-  const stories = items.map(story => element("li", { class: "story" },
-    element("span", { lang: story.language || "es" }, link(story.url, story.title)),
-    element("time", { datetime: story.date }, formatDay(story.date)),
-  ));
+  const stories = items.map(story => {
+    const open = element("button", {
+      type: "button", class: "story-open", lang: "es", "aria-haspopup": "dialog",
+    }, story.title);
+    open.onclick = () => openStory(story);
+    return element("li", { class: "story" }, open, element("div", { class: "story-meta" },
+      element("strong", {}, story.source), element("time", { datetime: story.date }, formatDay(story.date))));
+  });
   content.replaceChildren(element("ul", { class: "news-items" }, ...stories));
+  const sources = new Set(items.map(item => item.source)).size;
+  count.textContent = items.length + (items.length === 1 ? " story" : " stories") +
+    " · " + sources + (sources === 1 ? " source" : " sources");
   if (section.fetchedAt) {
     const refreshed = new Intl.DateTimeFormat("en-GB", { timeZone: editionZone, dateStyle: "medium", timeStyle: "short" })
       .format(new Date(section.fetchedAt));
@@ -68,6 +75,17 @@ function renderNews() {
   } else {
     updated.textContent = "Bulletin · " + formatDay(section.key ?? news.key);
   }
+}
+
+function openStory(story) {
+  $("#reader-source").textContent = story.source;
+  $("#reader-title").textContent = story.title;
+  const time = $("#reader-date");
+  time.dateTime = story.date;
+  time.textContent = formatDay(story.date);
+  $("#reader-summary").textContent = story.summary;
+  $("#reader-original").href = story.url;
+  $("#news-reader").showModal();
 }
 
 async function loadJson(path) {
@@ -165,11 +183,20 @@ function wireQuiz() {
   render();
 }
 
-function wireSudoku() {
-  const { puzzle, solution, difficulty } = edition.sudoku;
-  const entries = readProgress("sudoku", {});
+const sudokuButtons = [...document.querySelectorAll("[data-sudoku-level]")];
+const sudokuProgress = new Map();
+function wireSudoku(level) {
+  const { puzzle, solution } = edition.sudokus[level];
+  const progressKey = "sudoku-" + level;
+  if (!sudokuProgress.has(level)) {
+    const saved = readProgress(progressKey, null);
+    sudokuProgress.set(level, saved ?? (level === edition.defaultSudoku ? readProgress("sudoku", {}) : {}));
+  }
+  const entries = sudokuProgress.get(level);
   const sudokuStatus = $("#sudoku-status");
-  $("#difficulty").textContent = difficulty;
+  sudokuStatus.textContent = "";
+  sudokuButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.sudokuLevel === level)));
+  $("#sudoku-grid").setAttribute("aria-label", level + " Sudoku grid");
   const inputs = puzzle.map((clue, i) => {
     const input = element("input", {
       type: "text", inputmode: "numeric", maxlength: "1", autocomplete: "off",
@@ -183,7 +210,7 @@ function wireSudoku() {
       else delete entries[i];
       input.removeAttribute("data-error");
       sudokuStatus.textContent = "";
-      saveProgress("sudoku", entries);
+      saveProgress(progressKey, entries);
     });
     input.addEventListener("keydown", event => {
       const offset = { ArrowRight: i % 9 < 8 ? 1 : 0, ArrowLeft: i % 9 > 0 ? -1 : 0, ArrowDown: 9, ArrowUp: -9 }[event.key];
@@ -215,7 +242,7 @@ function wireSudoku() {
       delete entries[i];
     });
     sudokuStatus.textContent = "Your entries have been cleared.";
-    saveProgress("sudoku", entries);
+    saveProgress(progressKey, entries);
   };
 }
 
@@ -370,19 +397,6 @@ function renderKnowledge() {
   );
 }
 
-function downloadLatex() {
-  const url = URL.createObjectURL(new Blob([makeLatex(edition, news, knowledge)], { type: "application/x-tex;charset=utf-8" }));
-  const a = element("a", { href: url, download: "Danactetus-" + edition.key + ".tex" });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
-
-function renderPrint() {
-  browserPrint($("#paper-copy"), edition, news, element, knowledge);
-}
-
 const date = $("#edition-date");
 date.dateTime = edition.key;
 date.textContent = edition.label;
@@ -397,6 +411,9 @@ document.querySelectorAll(".tab").forEach(tab => {
     renderNews();
   };
 });
+$("#news-reader").onclick = event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+};
 
 const rushLink = $("#rush-source");
 rushLink.href = rushURL(edition.rush);
@@ -413,7 +430,16 @@ const [activity, ...steps] = edition.activity;
 $("#move-title").textContent = activity;
 $("#move-steps").replaceChildren(...steps.map(step => element("li", {}, step)));
 wireQuiz();
-wireSudoku();
+const savedLevel = readProgress("sudoku-level", edition.defaultSudoku);
+wireSudoku(Object.hasOwn(edition.sudokus, savedLevel) ? savedLevel : edition.defaultSudoku);
+sudokuButtons.forEach(button => {
+  button.onclick = () => {
+    if (button.getAttribute("aria-pressed") === "true") return;
+    const level = button.dataset.sudokuLevel;
+    saveProgress("sudoku-level", level);
+    wireSudoku(level);
+  };
+});
 wireMandala();
 wireWords();
 const progress = { element, load: readProgress, save: saveProgress };
@@ -422,20 +448,8 @@ wireWordTrail($("#trail-play"), edition.wordTrail, progress);
 wireTimer();
 renderCuriosities();
 renderKnowledge();
-renderPrint();
-loadNews().then(renderPrint);
-loadKnowledge().then(renderPrint);
-loadJson("print/index.json").then(available => {
-  if (!available?.includes(edition.key)) return;
-  const pdf = $("#pdf-link");
-  pdf.href = "print/" + edition.key + ".pdf";
-  pdf.hidden = false;
-});
-$("#print-now").onclick = () => {
-  $(".print-menu").open = false;
-  window.print();
-};
-$("#tex-link").onclick = downloadLatex;
+loadNews();
+loadKnowledge();
 
 if (!historical) {
   const refreshDate = () => {

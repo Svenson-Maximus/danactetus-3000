@@ -121,7 +121,7 @@ export function solutionCount(clues, limit = 2) {
   return count;
 }
 
-function difficultyOf(clues) {
+export function difficultyOf(clues) {
   const grid = [...clues];
   let hidden = 0;
   while (grid.includes(0)) {
@@ -152,13 +152,18 @@ function difficultyOf(clues) {
   return hidden ? "Medium" : "Easy";
 }
 
-function sudokuFor(number) {
-  const random = randomFor(number * 104729 + 7027);
+export const sudokuLevels = ["Easy", "Medium", "Hard"];
+const sudokuClueCounts = { Easy: 37, Medium: 29, Hard: 25 };
+
+function sudokuFor(number, level) {
+  const seedOffset = level ? (sudokuLevels.indexOf(level) + 1) * 7919 : 0;
+  const random = randomFor(number * 104729 + 7027 + seedOffset);
+  const target = level ? sudokuClueCounts[level] : 26;
   const indices = Array.from(cells.keys());
   const groupOrder = () => shuffle([0, 1, 2], random)
     .flatMap(group => shuffle([0, 1, 2], random).map(i => group * 3 + i));
 
-  // Keep the search reproducible, and discard layouts solvable by naked singles alone.
+  // Keep the original issue grid reproducible so saved entries still fit their puzzle.
   for (;;) {
     const order = shuffle(digits, random);
     const rows = groupOrder();
@@ -169,10 +174,10 @@ function sudokuFor(number) {
     for (const i of shuffle(indices, random)) {
       puzzle[i] = 0;
       if (solutionCount(puzzle) !== 1) puzzle[i] = solution[i];
-      else if (--givens === 26) break;
+      else if (--givens === target) break;
     }
     const difficulty = difficultyOf(puzzle);
-    if (difficulty !== "Easy") return { puzzle, solution, difficulty };
+    if (level ? difficulty === level : difficulty !== "Easy") return { puzzle, solution, difficulty };
   }
 }
 
@@ -226,13 +231,18 @@ export function makeEdition(key) {
     while (scrambled === answer) scrambled = shuffle(answer, random).join("");
     return { answer, clue, scrambled };
   });
+  const originalSudoku = sudokuFor(number);
+  const sudokus = Object.fromEntries(sudokuLevels.map(level => [
+    level, level === originalSudoku.difficulty ? originalSudoku : sudokuFor(number, level),
+  ]));
   return {
     key, label: formatDay(key),
     quiz: quizBank.map((bank, i) => {
       const [question, answer, ...wrong] = at(bank, i === 0 ? 0 : i * 3).split("|");
       return { question, answer, choices: shuffle([answer, ...wrong], random) };
     }),
-    sudoku: sudokuFor(number),
+    sudokus,
+    defaultSudoku: originalSudoku.difficulty,
     words,
     crossword: makeCrossword(number, randomFor(number * 32719 + 2107)),
     wordTrail: wordTrailAnswer(number),
@@ -250,7 +260,3 @@ export function makeEdition(key) {
 
 export const rushURL = board => "https://www.michaelfogleman.com/static/rush/#" + board;
 export const activitySource = "https://www.nhs.uk/live-well/exercise/flexibility-exercises/";
-export const feedSources = {
-  spain: "https://www.rtve.es/noticias/espana/",
-  world: "https://www.rtve.es/noticias/internacional/",
-};
