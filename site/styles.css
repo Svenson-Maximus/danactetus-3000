@@ -338,6 +338,7 @@ section[id] { scroll-margin-top: 1.6rem; }
 
 @media print {
   @page { size: A4; margin: 13mm 14mm; }
+  html, :root[data-theme="dark"] { color-scheme: light; background: white; }
   body, [data-theme="dark"] body { color-scheme: light; background: white; color: #191919; font: 10pt/1.3 Georgia, serif; }
   .site, .skip { display: none; }
   #paper-copy { display: block; }
