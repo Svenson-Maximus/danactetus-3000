@@ -95,7 +95,11 @@ section[id] { scroll-margin-top: 1.6rem; }
 .seal-pink { color: var(--pink); background: #ead4dc; }
 .note-label { color: var(--green); padding: .18rem .56rem; border: 1px solid #cdd1bd; border-radius: 99px; font-size: .77rem; font-weight: 700; white-space: nowrap; }
 .note-label span { color: var(--pink); }
-.news-tabs { display: flex; gap: .45rem; border-bottom: 1px solid var(--rule); }
+.news-toolbar { display: flex; justify-content: space-between; align-items: end; gap: .5rem; border-bottom: 1px solid var(--rule); }
+.news-tabs { display: flex; gap: .45rem; }
+#news-refresh { margin-bottom: .35rem; }
+#news-refresh[aria-disabled="true"] { opacity: .58; cursor: progress; }
+#news-refresh-status { margin-top: .5rem; }
 .tab { min-height: 42px; border: 1px solid transparent; border-bottom: 0; border-radius: .58rem .58rem 0 0; color: var(--muted); background: transparent; padding: .38rem 1.04rem; font-weight: 700; }
 .tab[aria-pressed="true"] { color: var(--green); background: var(--pale-green); border-color: #d3d8c1; }
 .news-card { display: flex; flex-direction: column; }

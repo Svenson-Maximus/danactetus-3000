@@ -112,6 +112,21 @@ export function wireCrossword(area, puzzle, { element: el, load, save }) {
     else if (empty) result.textContent = empty + " blank squares left.";
     else result.textContent = "Crossword solved!";
   };
+  const hint = el("button", { type: "button", class: "button", "aria-label": "Hint for the selected answer" }, "Hint");
+  hint.onclick = () => {
+    const index = active.cells.find(i => !inputs.get(i).value) ??
+      active.cells.find(i => inputs.get(i).value !== puzzle.cells[i].letter);
+    if (index === undefined) {
+      result.textContent = label(active) + " is already correct.";
+      return;
+    }
+    const input = inputs.get(index);
+    const letter = puzzle.cells[index].letter;
+    input.value = entries[index] = letter;
+    input.removeAttribute("aria-invalid");
+    save("crossword", entries);
+    result.textContent = "Letter " + (active.cells.indexOf(index) + 1) + " in " + label(active) + " is " + letter + ".";
+  };
   const clear = el("button", { type: "button", class: "button" }, "Clear entries");
   clear.onclick = () => {
     for (const [i, input] of inputs) {
@@ -123,7 +138,7 @@ export function wireCrossword(area, puzzle, { element: el, load, save }) {
     result.textContent = "Entries cleared.";
   };
   area.replaceChildren(activeText, grid, el("div", { class: "crossword-clues" }, ...clueColumns),
-    el("div", { class: "controls" }, check, clear), result);
+    el("div", { class: "controls" }, check, hint, clear), result);
   select(active);
 }
 

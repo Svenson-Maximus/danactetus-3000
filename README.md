@@ -16,6 +16,8 @@ Run `npm start` with Node.js and Python on the PATH. Open [the local preview](ht
 
 The workflow builds on pushes to `main` and schedules a refresh every 30 minutes at :07 and :37. News shows publisher timestamps and the feed refresh time in Madrid time. The workflow verifies public access and uses Spanish-language sources with Creative Commons text licenses. Each story opens its full text in the reader with author, license and original source credits. The workflow also fetches the featured Wikipedia article and its introduction for the daily reading. It retains up to 14 days of news and readings in the Actions cache.
 
+On today’s edition, the news **Refresh** button checks the latest published bulletin without using the browser cache and also checks Agencia SINC directly. Fresh articles from that source can appear before the next scheduled build. The mini crossword’s **Hint** button reveals one letter in the selected answer and saves it with the other entries.
+
 Run `npm run edition` to build a deployment with refreshed news and readings. Run `npm run edition -- --offline` to build from the bundled snapshot and cached stories. Both commands write to `dist/`.
 
 ## Sources

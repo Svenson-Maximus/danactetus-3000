@@ -53,9 +53,12 @@
             </div>
             <span class="note-label"><span aria-hidden="true">✦</span> Ad-free reader</span>
           </div>
-          <div class="news-tabs" role="group" aria-label="News region">
-            <button type="button" class="tab" data-region="spain" aria-pressed="true">Spain</button>
-            <button type="button" class="tab" data-region="world" aria-pressed="false">World</button>
+          <div class="news-toolbar">
+            <div class="news-tabs" role="group" aria-label="News region">
+              <button type="button" class="tab" data-region="spain" aria-pressed="true">Spain</button>
+              <button type="button" class="tab" data-region="world" aria-pressed="false">World</button>
+            </div>
+            <button type="button" class="button" id="news-refresh" aria-label="Refresh news" hidden>Refresh</button>
           </div>
           <div id="news-list" role="region" aria-label="Spain headlines" aria-live="polite" tabindex="0">
             <p class="quiet">Fetching headlines…</p>
@@ -63,6 +66,7 @@
           <div class="news-footer">
             <span id="news-count"></span><span id="news-updated"></span>
           </div>
+          <p id="news-refresh-status" class="status" role="status"></p>
         </section>
 
         <div class="lead-side">

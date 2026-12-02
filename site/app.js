@@ -2,6 +2,7 @@ import { editionZone, formatDay, makeEdition, rushURL, savedMandalaFor, shiftDay
 import { drawVine, mandalaPainter } from "./art.js";
 import { featuredArticle, wikipediaIntro, wikipediaLicense } from "./reading.js";
 import { wireCrossword, wireWordTrail } from "./games-ui.js";
+import { refreshSinc } from "./live-news.js";
 import { wireWordSearch } from "./word-search-ui.js";
 
 const $ = selector => document.querySelector(selector);
@@ -11,10 +12,13 @@ const requested = params.get("date");
 const historical = validDay(requested) && requested >= "2000-01-02" && requested < today;
 const edition = makeEdition(historical ? requested : today);
 let news = null;
+const liveNews = {};
+const newsRegions = ["spain", "world"];
 let knowledge = edition.knowledge;
 let region = "spain";
 let lastNewsRequest = 0;
 let newsTimer;
+let newsRequest = 0;
 const newsInterval = 30 * 60 * 1000;
 const newsClock = new Intl.DateTimeFormat("en-GB", {
   timeZone: editionZone, year: "numeric", month: "short", day: "numeric",
@@ -56,13 +60,19 @@ function storyTimestamp(story) {
   return label + newsClock.format(timestamp);
 }
 
+function storiesFor(key) {
+  const published = (news?.regions?.[key]?.items ?? []).filter(story => story.body?.length && story.license && story.source);
+  const urls = new Set(published.map(story => story.url));
+  return [...(liveNews[key]?.items ?? []).filter(story => !urls.has(story.url)), ...published];
+}
+
 function renderNews(resetScroll = false) {
   const content = $("#news-list");
   const scrollTop = resetScroll ? 0 : content.scrollTop;
   const updated = $("#news-updated");
   const count = $("#news-count");
   const section = news?.regions?.[region];
-  const items = (section?.items ?? []).filter(story => story.body?.length && story.license && story.source);
+  const items = storiesFor(region);
   content.setAttribute("aria-label", region === "spain" ? "Spain news" : "World news");
   updated.textContent = "";
   count.textContent = "";
@@ -85,9 +95,12 @@ function renderNews(resetScroll = false) {
   const sources = new Set(items.map(item => item.source)).size;
   count.textContent = items.length + (items.length === 1 ? " story" : " stories") +
     " · " + sources + (sources === 1 ? " source" : " sources");
-  if (section.fetchedAt) {
+  const checkedAt = liveNews[region]?.checkedAt;
+  if (checkedAt && checkedAt > (Date.parse(section?.fetchedAt) || 0)) {
+    updated.textContent = "Live source checked " + newsClock.format(checkedAt);
+  } else if (section?.fetchedAt) {
     updated.textContent = "Feed refreshed " + newsClock.format(new Date(section.fetchedAt));
-  } else {
+  } else if (section) {
     updated.textContent = "Bulletin · " + formatDay(section.key ?? news.key);
   }
 }
@@ -133,23 +146,28 @@ async function loadJson(path, options) {
   return null;
 }
 
-async function loadNews() {
+async function loadNews({ force = false, signal } = {}) {
+  const request = ++newsRequest;
   lastNewsRequest = Date.now();
   if (!historical) {
     clearTimeout(newsTimer);
     newsTimer = setTimeout(refreshNews, newsInterval);
   }
-  const current = await loadJson(historical ? "news/" + edition.key + ".json" : "news.json", { cache: "no-cache" });
+  const path = historical ? "news/" + edition.key + ".json" : "news.json";
+  const current = await loadJson(force ? path + "?refresh=" + lastNewsRequest : path,
+    { cache: force ? "no-store" : "no-cache", signal });
+  if (request !== newsRequest) return false;
   if (historical && current?.key !== edition.key) {
     const fallback = await loadJson("news.json");
     news = fallback?.key === edition.key ? fallback : null;
   } else {
-    if (!current && news) return;
+    if (!current && news) return false;
     if (news && current?.key === news.key &&
-        ["spain", "world"].every(key => current.regions?.[key]?.fetchedAt === news.regions?.[key]?.fetchedAt)) return;
+        newsRegions.every(key => current.regions?.[key]?.fetchedAt === news.regions?.[key]?.fetchedAt)) return true;
     news = current;
   }
   renderNews();
+  return Boolean(current?.regions);
 }
 
 function refreshNews() {
@@ -160,6 +178,36 @@ function refreshNews() {
   } else {
     clearTimeout(newsTimer);
     newsTimer = setTimeout(refreshNews, remaining);
+  }
+}
+
+async function refreshNewsNow() {
+  const refresh = $("#news-refresh");
+  if (refresh.getAttribute("aria-disabled") === "true") return;
+  const message = $("#news-refresh-status");
+  refresh.setAttribute("aria-disabled", "true");
+  message.textContent = "Checking for new stories…";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const previous = new Map(newsRegions.map(key => [key, new Map(storiesFor(key).map(story => [story.url, story]))]));
+    const [published, spain] = await Promise.allSettled([
+      loadNews({ force: true, signal: controller.signal }),
+      refreshSinc(edition.key, previous.get("spain"), controller.signal),
+    ]);
+    if (spain.status === "fulfilled") {
+      liveNews.spain = { items: spain.value, checkedAt: Date.now() };
+      renderNews();
+    }
+    const found = newsRegions.flatMap(key => storiesFor(key).filter(story => !previous.get(key).has(story.url))).length;
+    const checked = spain.status === "fulfilled" ? "Agencia SINC checked." :
+      published.value ? "Latest published bulletin checked. The live feed is unavailable." : "Couldn’t refresh news. Try again shortly.";
+    const changes = found ? `${found} new ${found === 1 ? "story" : "stories"}. ` :
+      published.value || spain.status === "fulfilled" ? "No new stories found. " : "";
+    message.textContent = changes + checked;
+  } finally {
+    clearTimeout(timeout);
+    refresh.removeAttribute("aria-disabled");
   }
 }
 
@@ -538,6 +586,8 @@ loadNews();
 loadKnowledge();
 
 if (!historical) {
+  $("#news-refresh").hidden = false;
+  $("#news-refresh").onclick = refreshNewsNow;
   const refreshDate = () => {
     if (todayKey() !== today) location.reload();
   };
